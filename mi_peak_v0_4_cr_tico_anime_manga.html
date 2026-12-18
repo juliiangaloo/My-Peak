@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mi Peak v0.4 — Crítico Anime & Manga</title>
+
+    <!-- Metaetiquetas PWA para iPhone (Safari) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Peak">
+    <meta name="theme-color" content="#0b0d12">
+
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        bgDark: '#0b0d12',
+                        card: '#141821',
+                        cardHover: '#1a202c',
+                        borderDark: '#232a38',
+                        peak: '#f59e0b',
+                        peakBright: '#fbbf24',
+                        poison: '#10b981',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Estilos base y scrollbar sutil */
+        html, body {
+            background-color: #0b0d12;
+            color: #f3f4f6;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animaciones del Banner */
+        @keyframes floatPetal {
+            0% { transform: translate(0, -10px) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.9; }
+            85% { opacity: 0.9; }
+            100% { transform: translate(90px, 105vh) rotate(360deg); opacity: 0; }
+        }
+        .petal {
+            position: absolute;
+            width: 10px;
+            height: 14px;
+            background: linear-gradient(135deg, #fbcfe8 0%, #f472b6 100%);
+            border-radius: 100% 0 100% 0;
+            animation: floatPetal linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes speedMove {
+            0% { transform: translateX(-120%); opacity: 0; }
+            30% { opacity: 0.9; }
+            100% { transform: translateX(220%); opacity: 0; }
+        }
+        .speed-line {
+            position: absolute;
+            height: 2px;
+            border-radius: 9999px;
+            animation: speedMove linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes pulseAura {
+            0%, 100% { transform: scale(1); opacity: 0.55; }
+            50% { transform: scale(1.18); opacity: 0.95; }
+        }
+        .aura-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(36px);
+            animation: pulseAura 4.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes bubbleRise {
+            0% { transform: translateY(20px) scale(0.7); opacity: 0; }
+            25% { opacity: 0.75; }
+            100% { transform: translateY(-105vh) scale(1.25); opacity: 0; }
+        }
+        .poison-bubble {
+            position: absolute;
+            border-radius: 9999px;
+            border: 1px solid rgba(52, 211, 153, 0.65);
+            background: radial-gradient(circle at 30% 30%, rgba(110, 231, 183, 0.5), rgba(16, 185, 129, 0.1));
+            animation: bubbleRise linear infinite;
+            pointer-events: none;
+        }
+
+        /* Slider personalizado */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 999px;
+            background: #232a38;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-bgDark text-gray-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Fondo animado fijo a pantalla completa (por defecto Sakura Night) -->
+    <div id="heroBanner" class="fixed inset-0 z-0 pointer-events-none overflow-hidden transition-colors duration-500">
+        <div id="bannerCanvas" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+        <div class="absolute inset-0 bg-bgDark/45 pointer-events-none"></div>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 pb-24">
+
+        <!-- Header pegajoso -->
+        <header class="sticky top-0 z-30 bg-bgDark/75 backdrop-blur-xl border-b border-borderDark/70 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3.5 mb-4">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20 shrink-0">
+                        👑
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Mi Peak</h1>
+                            <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/10 text-gray-300">v0.4</span>
+                        </div>
+                        <p id="itemCounter" class="text-xs text-gray-400 font-medium">0 obras en tu catálogo</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="openSettingsBtn" type="button" title="Ajustes y copia de seguridad" class="p-2.5 rounded-xl bg-card hover:bg-cardHover border border-borderDark text-gray-300 hover:text-white transition active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </button>
+                    <button id="openAddBtn" type="button" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-gray-950 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <span>Añadir</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Barra de búsqueda y ordenación -->
+        <section class="flex flex-col sm:flex-row gap-2.5 mb-3">
+            <div class="relative flex-1">
+                <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"></path>
+                </svg>
+                <input
+                    id="searchInput"
+                    type="search"
+                    placeholder="Buscar anime, película o manga..."
+                    class="w-full bg-card border border-borderDark rounded-2xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
+                >
+            </div>
+            <select id="sortSelect" class="bg-card border border-borderDark rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-gray-200 focus:outline-none focus:border-peak transition cursor-pointer">
+                <option value="score-desc">Mayor puntuación</option>
+                <option value="score-asc">Menor puntuación</option>
+                <option value="recent">Más recientes</option>
+                <option value="title-asc">Título (A-Z)</option>
+            </select>
+        </section>
+
+        <!-- Filtros por tipo -->
+        <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
+            <button type="button" data-type="Todos" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-gray-950 border-white">
+                Todos
+            </button>
+            <button type="button" data-type="Anime" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">
+                ⛩️ Anime
+            </button>
+            <button type="button" data-type="Película" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">
+                🎬 Película
+            </button>
+            <button type="button" data-type="Manga" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">
+                📖 Manga
+            </button>
+
+            <div class="w-px h-5 bg-borderDark mx-1 shrink-0"></div>
+
+            <select id="statusFilter" class="shrink-0 bg-card border border-borderDark rounded-full px-3 py-1.5 text-xs font-semibold text-gray-300 focus:outline-none focus:border-peak">
+                <option value="Todos">Estado: Todos</option>
+                <option value="Terminado">Terminado</option>
+                <option value="Viendo / Leyendo">Viendo / Leyendo</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="Dropeado">Dropeado</option>
+            </select>
+
+            <select id="genreFilter" class="shrink-0 bg-card border border-borderDark rounded-full px-3 py-1.5 text-xs font-semibold text-gray-300 focus:outline-none focus:border-peak">
+                <option value="Todos">Género: Todos</option>
+                <option value="Acción">Acción</option>
+                <option value="Romance">Romance</option>
+                <option value="Comedia">Comedia</option>
+                <option value="Thriller">Thriller</option>
+                <option value="Misterio">Misterio</option>
+                <option value="Magia">Magia</option>
+                <option value="Mechas">Mechas</option>
+                <option value="Ciencia">Ciencia</option>
+                <option value="Fantasía">Fantasía</option>
+                <option value="Drama">Drama</option>
+                <option value="Aventura">Aventura</option>
+                <option value="Slice of Life">Slice of Life</option>
+            </select>
+        </section>
+
+        <!-- Grid de tarjetas -->
+        <main id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3"></main>
+
+        <!-- Estado vacío -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-16 px-4 border border-dashed border-borderDark rounded-3xl mt-4 bg-card/30">
+            <div class="text-4xl mb-3">🍥</div>
+            <h3 class="text-base font-bold text-white mb-1">No hay obras que coincidan</h3>
+            <p class="text-xs text-gray-400 max-w-xs mb-4">Prueba a cambiar los filtros o añade tu primer anime, película o manga al catálogo.</p>
+            <button id="emptyAddBtn" type="button" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs px-4 py-2.5 rounded-xl transition active:scale-95">
+                + Añadir obra
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal: Añadir / Editar obra -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg bg-bgDark border border-borderDark rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-bgDark/95 backdrop-blur border-b border-borderDark">
+                <h2 id="modalTitle" class="text-base font-bold text-white">Añadir nueva obra</h2>
+                <button id="closeItemModal" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="itemForm" class="p-5 space-y-4">
+                <input type="hidden" id="entryId">
+
+                <div>
+                    <label for="entryTitle" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Título *</label>
+                    <input
+                        id="entryTitle"
+                        type="text"
+                        required
+                        placeholder="Ej. Fullmetal Alchemist: Brotherhood"
+                        class="w-full bg-card border border-borderDark rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
+                    >
+                </div>
+
+                <!-- Portada de la obra (sin conexión externa) -->
+                <div class="bg-card border border-borderDark rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Portada</label>
+                        <button type="button" id="clearCoverBtn" class="hidden text-[11px] font-semibold text-red-400 hover:text-red-300 transition">
+                            Quitar imagen
+                        </button>
+                    </div>
+
+                    <div class="flex items-start gap-3">
+                        <div id="coverPreviewBox" class="w-16 h-24 shrink-0 rounded-xl bg-[#0f1115] border border-borderDark overflow-hidden flex items-center justify-center text-2xl text-gray-600">
+                            🖼️
+                        </div>
+
+                        <div class="flex-1 space-y-2">
+                            <label for="uploadCoverInput" class="w-full cursor-pointer flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs font-semibold py-2.5 px-3 rounded-xl border border-white/10 transition">
+                                <span>📁</span>
+                                <span>Subir imagen</span>
+                                <input id="uploadCoverInput" type="file" accept="image/*" class="hidden">
+                            </label>
+                            <input
+                                id="entryCoverUrl"
+                                type="url"
+                                placeholder="O pega la URL de una imagen..."
+                                class="w-full bg-[#0f1115] border border-borderDark rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tipo, Año y Estado -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="entryType" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Tipo</label>
+                        <select id="entryType" class="w-full bg-card border border-borderDark rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-peak">
+                            <option value="Anime">Anime</option>
+                            <option value="Película">Película</option>
+                            <option value="Manga">Manga</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="entryYear" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Año</label>
+                        <input id="entryYear" type="text" maxlength="4" placeholder="2024" class="w-full bg-card border border-borderDark rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak">
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label for="entryStatus" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Estado</label>
+                        <select id="entryStatus" class="w-full bg-card border border-borderDark rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-peak">
+                            <option value="Terminado">Terminado</option>
+                            <option value="Viendo / Leyendo">Viendo / Leyendo</option>
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="Dropeado">Dropeado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Género -->
+                <div>
+                    <label for="entryGenre" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Género</label>
+                    <select id="entryGenre" class="w-full bg-card border border-borderDark rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-peak">
+                        <option value="Acción">Acción</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Comedia">Comedia</option>
+                        <option value="Thriller">Thriller</option>
+                        <option value="Misterio">Misterio</option>
+                        <option value="Magia">Magia</option>
+                        <option value="Mechas">Mechas</option>
+                        <option value="Ciencia">Ciencia</option>
+                        <option value="Fantasía">Fantasía</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Aventura">Aventura</option>
+                        <option value="Slice of Life">Slice of Life</option>
+                    </select>
+                </div>
+
+                <!-- Puntuación Peak / Puro poison -->
+                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="entryScoreRange" class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tu Puntuación</label>
+                        <span id="scoreBadge" class="text-xs font-bold px-2.5 py-1 rounded-full border">👑 Peak absoluto</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <input id="entryScoreRange" type="range" min="0" max="100" value="85" class="flex-1">
+                        <div class="flex items-center bg-[#0f1115] border border-borderDark rounded-xl px-2.5 py-1.5">
+                            <input id="entryScoreNum" type="number" min="0" max="100" value="85" class="w-11 bg-transparent text-right text-sm font-bold text-white focus:outline-none">
+                            <span class="text-xs text-gray-400 ml-0.5">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reseña personal -->
+                <div>
+                    <label for="entryReview" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Notas / Reseña</label>
+                    <textarea
+                        id="entryReview"
+                        rows="3"
+                        placeholder="¿Qué te pareció? Capítulo favorito, animación, final..."
+                        class="w-full bg-card border border-borderDark rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak resize-none transition"
+                    ></textarea>
+                </div>
+
+                <!-- Botones de acción -->
+                <div class="flex items-center gap-3 pt-2">
+                    <button id="deleteBtn" type="button" class="hidden px-4 py-3 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition active:scale-95">
+                        Eliminar
+                    </button>
+                    <button type="submit" class="flex-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-gray-950 font-bold text-sm py-3 rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95">
+                        Guardar obra
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Ajustes / Backup JSON -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+        <div class="w-full sm:max-w-md bg-bgDark border border-borderDark rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-borderDark">
+                <h2 class="text-base font-bold text-white">Ajustes y datos</h2>
+                <button id="closeSettingsModal" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Animación de fondo</p>
+                    <div id="bannerPickerGrid" class="grid grid-cols-2 gap-2"></div>
+                </div>
+                <div class="border-t border-borderDark pt-4 space-y-2.5">
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Copia de seguridad (JSON)</p>
+                    <button id="exportJsonBtn" type="button" class="w-full bg-card hover:bg-cardHover border border-borderDark text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
+                        Exportar catálogo (.json)
+                    </button>
+                    <label for="importJsonInput" class="block w-full text-center cursor-pointer bg-card hover:bg-cardHover border border-borderDark text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
+                        Importar catálogo (.json)
+                        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificación -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-white text-gray-950 text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl">
+        Guardado
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'mi_peak_catalog_v04';
+        const BANNER_KEY = 'mi_peak_banner_theme';
+
+        // Datos iniciales de ejemplo
+        const DEFAULT_ITEMS = [
+            {
+                id: 'demo-1',
+                title: 'Fullmetal Alchemist: Brotherhood',
+                type: 'Anime',
+                genre: 'Acción',
+                year: '2009',
+                status: 'Terminado',
+                cover: '',
+                score: 96,
+                review: 'Ritmo impecable, cierre perfecto y personajes inolvidables.',
+                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 5
+            },
+            {
+                id: 'demo-2',
+                title: 'Berserk',
+                type: 'Manga',
+                genre: 'Fantasía',
+                year: '1989',
+                status: 'Viendo / Leyendo',
+                cover: '',
+                score: 98,
+                review: 'El mejor dibujo en tinta y una historia brutal.',
+                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 3
+            },
+            {
+                id: 'demo-3',
+                title: 'El Viaje de Chihiro',
+                type: 'Película',
+                genre: 'Magia',
+                year: '2001',
+                status: 'Terminado',
+                cover: '',
+                score: 92,
+                review: 'Magia pura de Studio Ghibli en cada fotograma.',
+                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 2
+            },
+            {
+                id: 'demo-4',
+                title: 'The Promised Neverland (T2)',
+                type: 'Anime',
+                genre: 'Thriller',
+                year: '2021',
+                status: 'Terminado',
+                cover: '',
+                score: 34,
+                review: 'Se saltaron arcos enteros del manga y arruinaron el final.',
+                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 1
+            }
+        ];
+
+        // Biblioteca de animaciones del banner
+        const BANNER_THEMES = [
+            {
+                id: 'sakura',
+                tag: '🌸 Sakura Night',
+                title: 'Tu archivo personal de Anime & Manga',
+                subtitle: 'Clasifica cada obra entre Peak absoluto y Puro poison.',
+                bg: 'linear-gradient(135deg, #1e1028 0%, #3b173a 50%, #140f1f 100%)'
+            },
+            {
+                id: 'speed',
+                tag: '⚡ Speed Lines',
+                title: 'Modo Acción Shonen',
+                subtitle: 'Encuentra tu próximo maratón o revisa tus clásicos.',
+                bg: 'linear-gradient(135deg, #0b132b 0%, #1c2541 55%, #0f172a 100%)'
+            },
+            {
+                id: 'peak',
+                tag: '👑 Aura Peak',
+                title: 'Solo obras maestras',
+                subtitle: 'Tu colección personal de 10/10 y momentos inolvidables.',
+                bg: 'linear-gradient(135deg, #1f1407 0%, #452809 55%, #160e05 100%)'
+            },
+            {
+                id: 'poison',
+                tag: '☠️ Modo Poison',
+                title: 'Zona de advertencia tóxica',
+                subtitle: 'Para recordar qué obras no deberías volver a tocar.',
+                bg: 'linear-gradient(135deg, #051c16 0%, #0b3b2e 55%, #061411 100%)'
+            }
+        ];
+
+        // Estado
+        let items = loadItems();
+        let activeType = 'Todos';
+        let currentBannerIdx = 0;
+
+        // Referencias DOM
+        const itemCounter = document.getElementById('itemCounter');
+        const heroBanner = document.getElementById('heroBanner');
+        const bannerCanvas = document.getElementById('bannerCanvas');
+        const bannerPickerGrid = document.getElementById('bannerPickerGrid');
+
+        const searchInput = document.getElementById('searchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const statusFilter = document.getElementById('statusFilter');
+        const genreFilter = document.getElementById('genreFilter');
+        const itemsGrid = document.getElementById('itemsGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        const itemModal = document.getElementById('itemModal');
+        const settingsModal = document.getElementById('settingsModal');
+        const itemForm = document.getElementById('itemForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const entryId = document.getElementById('entryId');
+        const entryTitle = document.getElementById('entryTitle');
+        const entryType = document.getElementById('entryType');
+        const entryYear = document.getElementById('entryYear');
+        const entryStatus = document.getElementById('entryStatus');
+        const entryGenre = document.getElementById('entryGenre');
+        const entryCoverUrl = document.getElementById('entryCoverUrl');
+        const coverPreviewBox = document.getElementById('coverPreviewBox');
+        const clearCoverBtn = document.getElementById('clearCoverBtn');
+        const uploadCoverInput = document.getElementById('uploadCoverInput');
+        const entryScoreRange = document.getElementById('entryScoreRange');
+        const entryScoreNum = document.getElementById('entryScoreNum');
+        const scoreBadge = document.getElementById('scoreBadge');
+        const entryReview = document.getElementById('entryReview');
+        const deleteBtn = document.getElementById('deleteBtn');
+        const toastEl = document.getElementById('toast');
+
+        // Helpers
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
+        function loadItems() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return [...DEFAULT_ITEMS];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [...DEFAULT_ITEMS];
+            } catch (e) {
+                return [...DEFAULT_ITEMS];
+            }
+        }
+
+        function saveItems() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (e) {
+                showToast('Memoria llena: usa una imagen más pequeña');
+            }
+        }
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('opacity-0', 'translate-y-2');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+                toastEl.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        function getTypeIcon(type) {
+            if (type === 'Anime') return '⛩️';
+            if (type === 'Película') return '🎬';
+            if (type === 'Manga') return '📖';
+            return '✨';
+        }
+
+        function getStatusStyle(status) {
+            if (status === 'Terminado') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+            if (status === 'Viendo / Leyendo') return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+            if (status === 'Pendiente') return 'bg-gray-500/15 text-gray-300 border-gray-500/30';
+            return 'bg-red-500/15 text-red-300 border-red-500/30';
+        }
+
+        function getScoreMeta(score) {
+            if (score >= 80) {
+                return {
+                    icon: '👑',
+                    label: 'Peak absoluto',
+                    textClass: 'text-amber-400',
+                    barClass: 'bg-gradient-to-r from-amber-500 to-yellow-300',
+                    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                };
+            }
+            if (score >= 60) {
+                return {
+                    icon: '🔥',
+                    label: 'Peak',
+                    textClass: 'text-orange-400',
+                    barClass: 'bg-gradient-to-r from-orange-500 to-amber-400',
+                    badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30'
+                };
+            }
+            return {
+                icon: '☠️',
+                label: 'Puro poison',
+                textClass: 'text-emerald-400',
+                barClass: 'bg-gradient-to-r from-emerald-600 to-teal-400',
+                badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+            };
+        }
+
+        function updateScoreUI(val) {
+            const score = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+            entryScoreRange.value = score;
+            entryScoreNum.value = score;
+            const meta = getScoreMeta(score);
+            scoreBadge.textContent = `${meta.icon} ${meta.label}`;
+            scoreBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full border ${meta.badgeClass}`;
+        }
+
+        // --- Fondo animado ---
+        function applyBanner(index) {
+            currentBannerIdx = (index + BANNER_THEMES.length) % BANNER_THEMES.length;
+            const theme = BANNER_THEMES[currentBannerIdx];
+            heroBanner.style.background = theme.bg;
+            try {
+                localStorage.setItem(BANNER_KEY, theme.id);
+            } catch (e) {}
+
+            bannerCanvas.innerHTML = '';
+            if (theme.id === 'sakura') {
+                for (let i = 0; i < 20; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'petal';
+                    p.style.left = `${Math.random() * 100}%`;
+                    p.style.animationDuration = `${6 + Math.random() * 6}s`;
+                    p.style.animationDelay = `${-Math.random() * 10}s`;
+                    p.style.opacity = `${0.35 + Math.random() * 0.45}`;
+                    bannerCanvas.appendChild(p);
+                }
+            } else if (theme.id === 'speed') {
+                for (let i = 0; i < 14; i++) {
+                    const l = document.createElement('div');
+                    l.className = 'speed-line';
+                    l.style.top = `${8 + Math.random() * 84}%`;
+                    l.style.width = `${60 + Math.random() * 110}px`;
+                    l.style.background = i % 2 === 0
+                        ? 'linear-gradient(90deg, transparent, #38bdf8, transparent)'
+                        : 'linear-gradient(90deg, transparent, #f472b6, transparent)';
+                    l.style.animationDuration = `${0.9 + Math.random() * 1.4}s`;
+                    l.style.animationDelay = `${-Math.random() * 2}s`;
+                    bannerCanvas.appendChild(l);
+                }
+            } else if (theme.id === 'peak') {
+                const orb1 = document.createElement('div');
+                orb1.className = 'aura-orb';
+                orb1.style.cssText = 'width:180px;height:180px;background:#f59e0b;top:-40px;right:10%;';
+                const orb2 = document.createElement('div');
+                orb2.className = 'aura-orb';
+                orb2.style.cssText = 'width:140px;height:140px;background:#ea580c;bottom:-50px;left:15%;animation-delay:-2s;';
+                bannerCanvas.appendChild(orb1);
+                bannerCanvas.appendChild(orb2);
+            } else if (theme.id === 'poison') {
+                for (let i = 0; i < 12; i++) {
+                    const b = document.createElement('div');
+                    const size = 10 + Math.random() * 24;
+                    b.className = 'poison-bubble';
+                    b.style.width = `${size}px`;
+                    b.style.height = `${size}px`;
+                    b.style.left = `${Math.random() * 95}%`;
+                    b.style.bottom = '-20px';
+                    b.style.animationDuration = `${3 + Math.random() * 4}s`;
+                    b.style.animationDelay = `${-Math.random() * 5}s`;
+                    bannerCanvas.appendChild(b);
+                }
+            }
+
+            renderBannerPicker();
+        }
+
+        function renderBannerPicker() {
+            bannerPickerGrid.innerHTML = BANNER_THEMES.map((t, idx) => `
+                <button type="button" data-idx="${idx}" class="banner-choice text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition ${
+                    idx === currentBannerIdx
+                        ? 'border-amber-400 bg-amber-500/15 text-white'
+                        : 'border-borderDark bg-card text-gray-300 hover:border-gray-600'
+                }">${t.tag}</button>
+            `).join('');
+
+            bannerPickerGrid.querySelectorAll('.banner-choice').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    applyBanner(parseInt(btn.dataset.idx, 10));
+                    showToast('Fondo actualizado');
+                });
+            });
+        }
+
+        // Manejador seguro cuando falla una imagen de portada
+        function handleCoverError(imgEl, icon) {
+            const fallback = document.createElement('div');
+            fallback.className = 'w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl shrink-0 border border-borderDark bg-[#0f1115] flex items-center justify-center text-2xl';
+            fallback.textContent = icon || '🖼️';
+            imgEl.replaceWith(fallback);
+        }
+
+        // --- Render principal ---
+        function render() {
+            const query = searchInput.value.trim().toLowerCase();
+            const statusVal = statusFilter.value;
+            const genreVal = genreFilter.value;
+            const sortVal = sortSelect.value;
+
+            let filtered = items.filter(item => {
+                const matchType = activeType === 'Todos' || item.type === activeType;
+                const matchStatus = statusVal === 'Todos' || item.status === statusVal;
+                const matchGenre = genreVal === 'Todos' || item.genre === genreVal;
+                const matchQuery = !query
+                    || item.title.toLowerCase().includes(query)
+                    || (item.genre && item.genre.toLowerCase().includes(query))
+                    || (item.review && item.review.toLowerCase().includes(query));
+                return matchType && matchStatus && matchGenre && matchQuery;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortVal === 'score-desc') return b.score - a.score;
+                if (sortVal === 'score-asc') return a.score - b.score;
+                if (sortVal === 'title-asc') return a.title.localeCompare(b.title);
+                return (b.updatedAt || 0) - (a.updatedAt || 0);
+            });
+
+            itemCounter.textContent = `${items.length} ${items.length === 1 ? 'obra' : 'obras'} en tu catálogo`;
+
+            if (filtered.length === 0) {
+                itemsGrid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            itemsGrid.innerHTML = filtered.map(item => {
+                const meta = getScoreMeta(item.score);
+                const icon = getTypeIcon(item.type);
+                const coverHtml = item.cover
+                    ? `<img src="${escapeHTML(item.cover)}" alt="${escapeHTML(item.title)}" data-fallback-icon="${escapeHTML(icon)}" class="cover-img w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl object-cover shrink-0 border border-white/10 bg-[#0f1115]">`
+                    : `<div class="w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl shrink-0 border border-borderDark bg-[#0f1115] flex items-center justify-center text-2xl">${icon}</div>`;
+
+                return `
+                <article
+                    data-id="${escapeHTML(item.id)}"
+                    class="item-card group cursor-pointer bg-card hover:bg-cardHover border border-borderDark hover:border-gray-600/70 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition active:scale-[0.99] shadow-lg shadow-black/20"
+                >
+                    <div class="flex gap-3">
+                        ${coverHtml}
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                                <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-gray-300 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">
+                                    ${icon} ${escapeHTML(item.type)}${item.genre ? ` · ${escapeHTML(item.genre)}` : ''}${item.year ? ` · ${escapeHTML(item.year)}` : ''}
+                                </span>
+                                <span class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getStatusStyle(item.status)}">
+                                    ${escapeHTML(item.status)}
+                                </span>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="text-sm sm:text-base font-bold text-white leading-snug group-hover:text-gray-100 line-clamp-2">
+                                    ${escapeHTML(item.title)}
+                                </h3>
+                                <div class="shrink-0 flex flex-col items-end">
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-base leading-none">${meta.icon}</span>
+                                        <span class="text-lg font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
+                                    </div>
+                                    <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 mt-0.5 rounded-md border ${meta.badgeClass}">
+                                        ${meta.label}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-gray-400 leading-relaxed line-clamp-2">
+                                ${item.review ? escapeHTML(item.review) : '<span class="italic text-gray-500">Sin notas todavía. Pulsa para añadir tu reseña.</span>'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                        <div class="h-full ${meta.barClass} rounded-full transition-all duration-300" style="width: ${Math.max(0, Math.min(100, item.score))}%"></div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            itemsGrid.querySelectorAll('.item-card').forEach(card => {
+                card.addEventListener('click', () => openEditModal(card.dataset.id));
+            });
+
+            itemsGrid.querySelectorAll('img.cover-img').forEach(img => {
+                img.addEventListener('error', () => {
+                    handleCoverError(img, img.dataset.fallbackIcon);
+                }, { once: true });
+            });
+        }
+
+        // --- Gestión de portada local ---
+        let currentCoverData = '';
+
+        function updateCoverPreview(src) {
+            currentCoverData = src || '';
+            if (currentCoverData) {
+                coverPreviewBox.innerHTML = `<img src="${escapeHTML(currentCoverData)}" alt="Portada" class="w-full h-full object-cover">`;
+                clearCoverBtn.classList.remove('hidden');
+            } else {
+                coverPreviewBox.innerHTML = '🖼️';
+                clearCoverBtn.classList.add('hidden');
+            }
+        }
+
+        entryCoverUrl.addEventListener('input', (e) => {
+            updateCoverPreview(e.target.value.trim());
+        });
+
+        clearCoverBtn.addEventListener('click', () => {
+            entryCoverUrl.value = '';
+            uploadCoverInput.value = '';
+            updateCoverPreview('');
+        });
+
+        uploadCoverInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 360;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.78);
+                    entryCoverUrl.value = '';
+                    updateCoverPreview(compressed);
+                    showToast('Imagen cargada');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // --- Modales ---
+        function openAddModal() {
+            itemForm.reset();
+            entryId.value = '';
+            entryCoverUrl.value = '';
+            uploadCoverInput.value = '';
+            updateCoverPreview('');
+            modalTitle.textContent = 'Añadir nueva obra';
+            deleteBtn.classList.add('hidden');
+            updateScoreUI(85);
+            itemModal.classList.remove('hidden');
+            itemModal.classList.add('flex');
+            setTimeout(() => entryTitle.focus(), 100);
+        }
+
+        function openEditModal(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            entryId.value = item.id;
+            entryTitle.value = item.title;
+            entryType.value = item.type;
+            entryYear.value = item.year || '';
+            entryStatus.value = item.status;
+            entryGenre.value = item.genre || 'Acción';
+            entryReview.value = item.review || '';
+            const cover = item.cover || '';
+            entryCoverUrl.value = cover.startsWith('data:') ? '' : cover;
+            updateCoverPreview(cover);
+            updateScoreUI(item.score);
+
+            modalTitle.textContent = 'Editar obra';
+            deleteBtn.classList.remove('hidden');
+            itemModal.classList.remove('hidden');
+            itemModal.classList.add('flex');
+        }
+
+        function closeItemModalFn() {
+            itemModal.classList.add('hidden');
+            itemModal.classList.remove('flex');
+        }
+
+        // Eventos UI
+        document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+        document.getElementById('emptyAddBtn').addEventListener('click', openAddModal);
+        document.getElementById('closeItemModal').addEventListener('click', closeItemModalFn);
+        itemModal.addEventListener('click', (e) => { if (e.target === itemModal) closeItemModalFn(); });
+
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+        });
+        document.getElementById('closeSettingsModal').addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        });
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) {
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+            }
+        });
+
+        entryScoreRange.addEventListener('input', (e) => updateScoreUI(e.target.value));
+        entryScoreNum.addEventListener('input', (e) => updateScoreUI(e.target.value));
+
+        searchInput.addEventListener('input', render);
+        sortSelect.addEventListener('change', render);
+        statusFilter.addEventListener('change', render);
+        genreFilter.addEventListener('change', render);
+        document.querySelectorAll('.type-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeType = btn.dataset.type;
+                document.querySelectorAll('.type-pill').forEach(p => {
+                    p.className = p.dataset.type === activeType
+                        ? 'type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-gray-950 border-white'
+                        : 'type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600';
+                });
+                render();
+            });
+        });
+
+        itemForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = entryTitle.value.trim();
+            if (!title) return;
+
+            const payload = {
+                id: entryId.value || 'item-' + Date.now(),
+                title,
+                type: entryType.value,
+                genre: entryGenre.value,
+                year: entryYear.value.trim(),
+                status: entryStatus.value,
+                cover: currentCoverData,
+                score: Math.max(0, Math.min(100, parseInt(entryScoreNum.value, 10) || 0)),
+                review: entryReview.value.trim(),
+                updatedAt: Date.now()
+            };
+
+            const existingIdx = items.findIndex(i => i.id === payload.id);
+            if (existingIdx >= 0) {
+                items[existingIdx] = payload;
+                showToast('Obra actualizada');
+            } else {
+                items.unshift(payload);
+                showToast('Obra añadida');
+            }
+
+            saveItems();
+            closeItemModalFn();
+            render();
+        });
+
+        deleteBtn.addEventListener('click', () => {
+            const id = entryId.value;
+            if (!id) return;
+            items = items.filter(i => i.id !== id);
+            saveItems();
+            closeItemModalFn();
+            render();
+            showToast('Obra eliminada');
+        });
+
+        // Exportar / Importar JSON
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mi-peak-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Copia exportada');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (!Array.isArray(imported)) throw new Error('Formato inválido');
+                    items = imported;
+                    saveItems();
+                    render();
+                    showToast('Catálogo importado');
+                } catch (err) {
+                    showToast('Archivo JSON inválido');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Inicialización
+        const savedBannerId = localStorage.getItem(BANNER_KEY);
+        const startIdx = BANNER_THEMES.findIndex(t => t.id === savedBannerId);
+        applyBanner(startIdx >= 0 ? startIdx : 0);
+        render();
+    </script>
+</body>
+</html>
