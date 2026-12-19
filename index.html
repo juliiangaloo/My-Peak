@@ -1226,35 +1226,39 @@
             });
         }
 
-        // --- Gestión de portada local ---
+        // --- Portada: vista previa y limpieza ---
         let currentCoverData = '';
 
         function updateCoverPreview(src) {
             currentCoverData = src || '';
+            const box = document.getElementById('coverPreviewBox');
+            const clearBtn = document.getElementById('clearCoverBtn');
+            if (!box || !clearBtn) return;
+
             if (currentCoverData) {
-                coverPreviewBox.innerHTML = `<img src="${escapeHTML(currentCoverData)}" alt="Portada" class="w-full h-full object-cover">`;
-                clearCoverBtn.classList.remove('hidden');
+                box.innerHTML = `<img src="${escapeHTML(currentCoverData)}" alt="Vista previa" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='🖼️'">`;
+                clearBtn.classList.remove('hidden');
             } else {
-                coverPreviewBox.innerHTML = '🖼️';
-                clearCoverBtn.classList.add('hidden');
+                box.innerHTML = '🖼️';
+                clearBtn.classList.add('hidden');
             }
         }
 
-        entryCoverUrl.addEventListener('input', (e) => {
-            const val = e.target.value.trim();
-            const isPinterestPage = /(^|\.)(pinterest\.|pin\.it)/i.test(val) && !/i\.pinimg\.com/i.test(val);
-            coverUrlHint.classList.toggle('hidden', !isPinterestPage);
-            updateCoverPreview(isPinterestPage ? '' : val);
-        });
-
-        clearCoverBtn.addEventListener('click', () => {
+        document.getElementById('clearCoverBtn').addEventListener('click', () => {
             entryCoverUrl.value = '';
             uploadCoverInput.value = '';
             coverUrlHint.classList.add('hidden');
             updateCoverPreview('');
         });
 
-        // --- Búsqueda automática de portadas (API pública Jikan / MyAnimeList) ---
+        entryCoverUrl.addEventListener('input', () => {
+            const url = entryCoverUrl.value.trim();
+            const isPinterestPage = /pinterest\./i.test(url) && !/i\.pinimg\.com/i.test(url);
+            coverUrlHint.classList.toggle('hidden', !isPinterestPage);
+            updateCoverPreview(url);
+        });
+
+        // --- Búsqueda automática de portadas (AniList + respaldo Jikan/MyAnimeList) ---
         const autoCoverBtn = document.getElementById('autoCoverBtn');
 
         async function fetchAutoCover() {
@@ -1266,40 +1270,74 @@
             }
 
             const isManga = entryType.value === 'Manga';
-            const endpoint = isManga ? 'manga' : 'anime';
             const originalHTML = autoCoverBtn.innerHTML;
             autoCoverBtn.disabled = true;
             autoCoverBtn.innerHTML = '<span>⏳</span>';
 
+            let imgUrl = '';
+            let foundYear = null;
+
+            // 1) Intento principal: AniList GraphQL (más rápido y fiable)
             try {
-                const res = await fetch(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`);
-                if (!res.ok) throw new Error('Error de red');
-                const json = await res.json();
-                const hit = json?.data?.[0];
-                const imgUrl = hit?.images?.jpg?.large_image_url || hit?.images?.jpg?.image_url || '';
-
-                if (!imgUrl) {
-                    showToast('No se encontró portada');
-                    return;
+                const anilistQuery = `
+                    query ($search: String, $type: MediaType) {
+                        Media(search: $search, type: $type) {
+                            coverImage { extraLarge large }
+                            startDate { year }
+                        }
+                    }
+                `;
+                const res = await fetch('https://graphql.anilist.co', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        query: anilistQuery,
+                        variables: { search: title, type: isManga ? 'MANGA' : 'ANIME' }
+                    })
+                });
+                if (res.ok) {
+                    const json = await res.json();
+                    const media = json?.data?.Media;
+                    imgUrl = media?.coverImage?.extraLarge || media?.coverImage?.large || '';
+                    foundYear = media?.startDate?.year || null;
                 }
-
-                entryCoverUrl.value = imgUrl;
-                coverUrlHint.classList.add('hidden');
-                updateCoverPreview(imgUrl);
-
-                // Opcional: si el campo Año está vacío, lo autocompletamos también
-                const foundYear = hit.year || hit?.aired?.prop?.from?.year || hit?.published?.prop?.from?.year;
-                if (!entryYear.value.trim() && foundYear) {
-                    entryYear.value = String(foundYear);
-                }
-
-                showToast('Portada encontrada');
-            } catch (err) {
-                showToast('Error al buscar portada');
-            } finally {
-                autoCoverBtn.disabled = false;
-                autoCoverBtn.innerHTML = originalHTML;
+            } catch (e) {
+                // Silencioso: probaremos con Jikan como respaldo
             }
+
+            // 2) Respaldo: Jikan (MyAnimeList)
+            if (!imgUrl) {
+                try {
+                    const endpoint = isManga ? 'manga' : 'anime';
+                    const res = await fetch(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`);
+                    if (res.ok) {
+                        const json = await res.json();
+                        const hit = json?.data?.[0];
+                        imgUrl = hit?.images?.jpg?.large_image_url || hit?.images?.jpg?.image_url || '';
+                        foundYear = foundYear || hit?.year || hit?.aired?.prop?.from?.year || hit?.published?.prop?.from?.year || null;
+                    }
+                } catch (e) {
+                    // Ambas APIs fallaron
+                }
+            }
+
+            autoCoverBtn.disabled = false;
+            autoCoverBtn.innerHTML = originalHTML;
+
+            if (!imgUrl) {
+                showToast('No se pudo cargar la portada (prueba en GitHub Pages o revisa el título)');
+                return;
+            }
+
+            entryCoverUrl.value = imgUrl;
+            coverUrlHint.classList.add('hidden');
+            updateCoverPreview(imgUrl);
+
+            if (!entryYear.value.trim() && foundYear) {
+                entryYear.value = String(foundYear);
+            }
+
+            showToast('Portada encontrada');
         }
 
         autoCoverBtn.addEventListener('click', fetchAutoCover);
