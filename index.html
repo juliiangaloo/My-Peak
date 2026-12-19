@@ -1261,6 +1261,16 @@
         // --- Búsqueda automática de portadas (AniList + respaldo Jikan/MyAnimeList) ---
         const autoCoverBtn = document.getElementById('autoCoverBtn');
 
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         async function fetchAutoCover() {
             const title = entryTitle.value.trim();
             if (!title) {
@@ -1277,7 +1287,7 @@
             let imgUrl = '';
             let foundYear = null;
 
-            // 1) Intento principal: AniList GraphQL (más rápido y fiable)
+            // 1) Intento principal: AniList GraphQL (con timeout para que no se cuelgue en móvil)
             try {
                 const anilistQuery = `
                     query ($search: String, $type: MediaType) {
@@ -1287,14 +1297,14 @@
                         }
                     }
                 `;
-                const res = await fetch('https://graphql.anilist.co', {
+                const res = await fetchWithTimeout('https://graphql.anilist.co', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({
                         query: anilistQuery,
                         variables: { search: title, type: isManga ? 'MANGA' : 'ANIME' }
                     })
-                });
+                }, 6000);
                 if (res.ok) {
                     const json = await res.json();
                     const media = json?.data?.Media;
@@ -1302,14 +1312,14 @@
                     foundYear = media?.startDate?.year || null;
                 }
             } catch (e) {
-                // Silencioso: probaremos con Jikan como respaldo
+                // Silencioso o timeout: probaremos con Jikan como respaldo
             }
 
             // 2) Respaldo: Jikan (MyAnimeList)
             if (!imgUrl) {
                 try {
                     const endpoint = isManga ? 'manga' : 'anime';
-                    const res = await fetch(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`);
+                    const res = await fetchWithTimeout(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`, {}, 6000);
                     if (res.ok) {
                         const json = await res.json();
                         const hit = json?.data?.[0];
@@ -1317,7 +1327,7 @@
                         foundYear = foundYear || hit?.year || hit?.aired?.prop?.from?.year || hit?.published?.prop?.from?.year || null;
                     }
                 } catch (e) {
-                    // Ambas APIs fallaron
+                    // Ambas APIs fallaron o agotaron tiempo
                 }
             }
 
@@ -1325,7 +1335,7 @@
             autoCoverBtn.innerHTML = originalHTML;
 
             if (!imgUrl) {
-                showToast('No se pudo cargar la portada (prueba en GitHub Pages o revisa el título)');
+                showToast('Tardó demasiado o no hubo respuesta en el móvil');
                 return;
             }
 
