@@ -136,6 +136,12 @@
             cursor: pointer;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
         }
+
+        /* Sello sutil para obras pendientes */
+        .pending-stamp {
+            border: 1.5px dashed rgba(148, 163, 184, 0.45);
+            background: rgba(15, 23, 42, 0.6);
+        }
     </style>
 </head>
 <body class="min-h-screen bg-bgDark text-gray-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
@@ -367,7 +373,7 @@
                 </div>
 
                 <!-- Puntuación Tela de Araña (5 conceptos) -->
-                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
+                <div id="radarSection" class="bg-card border border-borderDark rounded-2xl p-4 space-y-3 transition-opacity duration-200">
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider block">Valoración (Tela de araña)</label>
@@ -376,7 +382,11 @@
                         <span id="scoreBadge" class="text-xs font-bold px-2.5 py-1 rounded-full border">👑 Peak absoluto</span>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                    <p id="radarPendingHint" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
+                        Esta obra está en estado <strong>Pendiente</strong>: la valoración está desactivada hasta que la empieces.
+                    </p>
+
+                    <div id="radarControlsWrap" class="flex flex-col sm:flex-row items-center gap-4">
                         <svg id="radarChart" viewBox="0 0 240 220" class="w-48 h-44 shrink-0"></svg>
                         <div id="radarSliders" class="w-full flex-1 space-y-2"></div>
                     </div>
@@ -998,6 +1008,26 @@
         }
 
         function updateScoreHeaderUI() {
+            const isPending = entryStatus.value === 'Pendiente';
+            const radarSection = document.getElementById('radarSection');
+            const radarPendingHint = document.getElementById('radarPendingHint');
+            const radarControlsWrap = document.getElementById('radarControlsWrap');
+
+            if (radarSection && radarPendingHint && radarControlsWrap) {
+                radarSection.classList.toggle('opacity-55', isPending);
+                radarPendingHint.classList.toggle('hidden', !isPending);
+                radarControlsWrap.classList.toggle('pointer-events-none', isPending);
+                radarControlsWrap.classList.toggle('grayscale', isPending);
+            }
+
+            if (isPending) {
+                radarTotalText.innerHTML = `Media global: <strong class="text-gray-400">Sin valorar</strong>`;
+                scoreBadge.innerHTML = `⏳ Pendiente`;
+                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border bg-gray-500/15 text-gray-300 border-gray-500/30`;
+                renderRadarSVG();
+                return;
+            }
+
             const avg = computeAverageScore(currentRatings);
             const meta = getScoreMeta(avg);
             radarTotalText.innerHTML = `Media global: <strong class="text-white">${avg}%</strong>`;
@@ -1007,15 +1037,27 @@
         }
 
         function renderRadarSliders() {
-            radarSliders.innerHTML = RATING_KEYS.map(k => `
+            const isPending = entryStatus.value === 'Pendiente';
+            radarSliders.innerHTML = RATING_KEYS.map(k => {
+                const isSoundtrack = k.key === 'bandaSonora';
+                const minVal = isSoundtrack ? 50 : 0;
+                const stepVal = isSoundtrack ? 25 : 5;
+                if (isSoundtrack) {
+                    const v = currentRatings[k.key];
+                    currentRatings[k.key] = v >= 88 ? 100 : (v >= 63 ? 75 : 50);
+                } else {
+                    currentRatings[k.key] = Math.round((currentRatings[k.key] || 0) / 5) * 5;
+                }
+                return `
                 <div class="space-y-1">
                     <div class="flex items-center justify-between text-[11px]">
                         <span class="font-semibold text-gray-300">${k.label}</span>
                         <span id="val-${k.key}" class="font-bold text-amber-300">${currentRatings[k.key]}%</span>
                     </div>
-                    <input type="range" min="0" max="100" value="${currentRatings[k.key]}" data-key="${k.key}" class="radar-range w-full">
+                    <input type="range" min="${minVal}" max="100" step="${stepVal}" value="${currentRatings[k.key]}" data-key="${k.key}" ${isPending ? 'disabled' : ''} class="radar-range w-full">
                 </div>
-            `).join('');
+                `;
+            }).join('');
 
             radarSliders.querySelectorAll('.radar-range').forEach(inp => {
                 inp.addEventListener('input', (e) => {
@@ -1114,6 +1156,16 @@
                 itemsGrid.className = 'flex flex-col gap-3.5 mt-4';
                 itemsGrid.innerHTML = filtered.map(item => {
                     const meta = getScoreMeta(item.score);
+                    const isPending = item.status === 'Pendiente';
+                    const rightContent = isPending
+                        ? `<div class="shrink-0 pending-stamp inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full">
+                               <span class="text-sm leading-none">⏳</span>
+                               <span class="text-slate-300 text-[10px] font-bold uppercase tracking-wider">Pendiente</span>
+                           </div>`
+                        : `<div class="shrink-0 flex items-center gap-1.5">
+                               <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
+                               <span class="text-sm sm:text-base font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
+                           </div>`;
                     return `
                     <article
                         data-id="${escapeHTML(item.id)}"
@@ -1123,10 +1175,7 @@
                         <h3 class="text-sm sm:text-base font-semibold text-white truncate group-hover:text-amber-300 transition">
                             ${escapeHTML(item.title)}
                         </h3>
-                        <div class="shrink-0 flex items-center gap-1.5">
-                            <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
-                            <span class="text-sm sm:text-base font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
-                        </div>
+                        ${rightContent}
                     </article>
                     `;
                 }).join('');
@@ -1134,12 +1183,36 @@
                 itemsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4';
                 itemsGrid.innerHTML = filtered.map(item => {
                     const meta = getScoreMeta(item.score);
+                    const isPending = item.status === 'Pendiente';
                     const icon = getTypeIcon(item.type);
                     const itemGenres = getItemGenres(item);
                     const partsCount = Array.isArray(item.parts) ? item.parts.length : 0;
                     const coverHtml = item.cover
                         ? `<img src="${escapeHTML(item.cover)}" alt="${escapeHTML(item.title)}" data-fallback-icon="${escapeHTML(icon)}" class="cover-img w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl object-cover shrink-0 border border-borderDark bg-[#0f1115]">`
                         : `<div class="w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl shrink-0 border border-borderDark bg-[#0f1115] flex items-center justify-center text-2xl">${icon}</div>`;
+
+                    const scoreBlock = isPending
+                        ? `<div class="shrink-0 flex flex-col items-end">
+                               <span class="pending-stamp inline-flex items-center gap-1 px-2.5 py-1 rounded-xl">
+                                   <span class="text-base leading-none">⏳</span>
+                                   <span class="text-slate-300 text-[9px] font-bold uppercase tracking-wider">Pendiente</span>
+                               </span>
+                           </div>`
+                        : `<div class="shrink-0 flex flex-col items-end">
+                               <div class="flex items-center gap-1">
+                                   <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
+                                   <span class="text-lg font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
+                               </div>
+                               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 mt-0.5 rounded-full border ${meta.badgeClass}">
+                                   ${meta.label}
+                               </span>
+                           </div>`;
+
+                    const bottomBar = isPending
+                        ? `<div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"></div>`
+                        : `<div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                               <div class="h-full ${meta.barClass} rounded-full transition-all duration-300" style="width: ${Math.max(0, Math.min(100, item.score))}%"></div>
+                           </div>`;
 
                     return `
                     <article
@@ -1163,15 +1236,7 @@
                                     <h3 class="text-sm sm:text-base font-bold text-white leading-snug group-hover:text-amber-200 transition line-clamp-2">
                                         ${escapeHTML(item.title)}
                                     </h3>
-                                    <div class="shrink-0 flex flex-col items-end">
-                                        <div class="flex items-center gap-1">
-                                            <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
-                                            <span class="text-lg font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
-                                        </div>
-                                        <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 mt-0.5 rounded-full border ${meta.badgeClass}">
-                                            ${meta.label}
-                                        </span>
-                                    </div>
+                                    ${scoreBlock}
                                 </div>
 
                                 <p class="text-xs text-gray-400 leading-relaxed line-clamp-2">
@@ -1181,9 +1246,7 @@
                             </div>
                         </div>
 
-                        <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div class="h-full ${meta.barClass} rounded-full transition-all duration-300" style="width: ${Math.max(0, Math.min(100, item.score))}%"></div>
-                        </div>
+                        ${bottomBar}
                     </article>
                     `;
                 }).join('');
@@ -1463,21 +1526,8 @@
             renderParts();
         });
 
-        function updateToggleViewBtn() {
-            if (viewMode === 'list') {
-                toggleViewIcon.innerHTML = `<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>`;
-                toggleViewLabel.textContent = 'Tarjetas';
-            } else {
-                toggleViewIcon.innerHTML = `<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>`;
-                toggleViewLabel.textContent = 'Lista';
-            }
-        }
-
-        toggleViewBtn.addEventListener('click', () => {
-            viewMode = viewMode === 'grid' ? 'list' : 'grid';
-            localStorage.setItem(VIEW_MODE_KEY, viewMode);
-            updateToggleViewBtn();
-            render();
+        entryStatus.addEventListener('change', () => {
+            renderRadarSliders();
         });
 
         searchInput.addEventListener('input', render);
@@ -1603,6 +1653,30 @@
             pinsDrawer.classList.toggle('translate-x-[calc(100%-36px)]', !pinsDrawerOpen);
             pinsDrawer.classList.toggle('translate-x-0', pinsDrawerOpen);
         });
+
+        const toggleViewBtn = document.getElementById('toggleViewBtn');
+        const toggleViewIcon = document.getElementById('toggleViewIcon');
+        const toggleViewLabel = document.getElementById('toggleViewLabel');
+
+        function updateToggleViewBtn() {
+            if (!toggleViewBtn || !toggleViewIcon || !toggleViewLabel) return;
+            if (viewMode === 'list') {
+                toggleViewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>`;
+                toggleViewLabel.textContent = 'Tarjetas';
+            } else {
+                toggleViewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>`;
+                toggleViewLabel.textContent = 'Lista';
+            }
+        }
+
+        if (toggleViewBtn) {
+            toggleViewBtn.addEventListener('click', () => {
+                viewMode = viewMode === 'list' ? 'grid' : 'list';
+                localStorage.setItem(VIEW_MODE_KEY, viewMode);
+                updateToggleViewBtn();
+                render();
+            });
+        }
 
         // Inicialización
         const savedBannerId = localStorage.getItem(BANNER_KEY);
