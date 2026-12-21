@@ -251,6 +251,7 @@
                 <option value="Aventura">Aventura</option>
                 <option value="Slice of Life">Slice of Life</option>
                 <option value="Deportes">Deportes</option>
+                <option value="Isekai">Isekai</option>
             </select>
         </section>
 
@@ -384,14 +385,11 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <button
-                                id="idkToggleBtn"
+                                id="scoreBadge"
                                 type="button"
-                                title="Visto o leído, pero no lo recuerdo"
-                                class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20 transition active:scale-95"
-                            >
-                                🤷 IDK
-                            </button>
-                            <span id="scoreBadge" class="text-xs font-bold px-2.5 py-1 rounded-full border">👑 Peak absoluto</span>
+                                title="Pulsa para activar o desactivar el modo IDK"
+                                class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer transition active:scale-95"
+                            >👑 Peak absoluto</button>
                         </div>
                     </div>
 
@@ -407,6 +405,9 @@
                         <svg id="radarChart" viewBox="0 0 240 220" class="w-48 h-44 shrink-0"></svg>
                         <div id="radarSliders" class="w-full flex-1 space-y-2"></div>
                     </div>
+
+                    <!-- Burbuja discreta de comparación de notas -->
+                    <div id="radarCompareBubble" class="hidden rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] leading-snug text-gray-300 transition-all duration-200"></div>
                 </div>
 
                 <!-- Reseña personal -->
@@ -524,7 +525,7 @@
             <div
                 draggable="true"
                 data-badge="trash"
-                class="merit-badge-item cursor-grab active:cursor-grabbing select-none inline-flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-gradient-to-r from-lime-950/60 to-emerald-950/60 text-lime-300 border border-lime-500/40 hover:border-lime-400 shadow-sm transition active:scale-95"
+                class="merit-badge-item cursor-grab active:cursor-grabbing select-none inline-flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-gradient-to-r from-lime-700/30 to-emerald-900/40 text-lime-200 border border-lime-500/40 hover:border-lime-300 shadow-sm transition active:scale-95"
                 title="Arrastra sobre una burbuja"
             >
                 <span class="text-sm">🗑️</span>
@@ -534,136 +535,344 @@
             <div
                 draggable="true"
                 data-badge="remove"
-                class="merit-badge-item cursor-grab active:cursor-grabbing select-none inline-flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-red-500/15 text-red-300 border border-red-500/40 hover:border-red-400 shadow-sm transition active:scale-95"
-                title="Arrastra sobre una burbuja para quitar su pin"
+                class="merit-badge-item cursor-grab active:cursor-grabbing select-none inline-flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white/5 text-gray-300 border border-white/15 hover:border-white/35 shadow-sm transition active:scale-95"
+                title="Arrastra sobre una burbuja para quitar el pin"
             >
                 <span class="text-sm">❌</span>
                 <span>Quitar pin</span>
             </div>
 
-            <p id="badgeHint" class="text-[10px] leading-snug text-gray-500 text-center">
-                Arrastra sobre una burbuja
-            </p>
+            <p id="badgeHint" class="text-[10px] text-gray-400 text-center pt-1">Arrastra sobre una burbuja</p>
         </div>
     </aside>
 
     <script>
-        const STORAGE_KEY = 'mi_peak_catalog_v04';
-        const BANNER_KEY = 'mi_peak_banner_theme';
-        const VIEW_MODE_KEY = 'mi_peak_view_mode';
+        const STORAGE_KEY = 'mi_peak_catalog_v1';
+        const BANNER_KEY = 'mi_peak_banner_v1';
+        const VIEW_MODE_KEY = 'mi_peak_view_mode_v1';
 
         const DEFAULT_ITEMS = [
             {
-                id: 'demo-1',
+                id: 'demo-fmab',
                 title: 'Fullmetal Alchemist: Brotherhood',
                 type: 'Anime',
                 genres: ['Acción', 'Aventura', 'Fantasía'],
+                genre: 'Acción',
                 year: '2009',
                 status: 'Terminado',
                 cover: '',
-                score: 96,
-                ratings: { animacion: 94, bandaSonora: 96, personajes: 98, ritmo: 94, guion: 98 },
-                parts: [
-                    { kind: 'Temporada', label: 'Temporada única (64 eps)', status: 'Terminado', score: 96 }
-                ],
-                review: 'Ritmo impecable, cierre perfecto y personajes inolvidables.',
-                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 5
-            },
-            {
-                id: 'demo-2',
-                title: 'Berserk',
-                type: 'Manga',
-                genres: ['Fantasía', 'Acción', 'Drama'],
-                year: '1989',
-                status: 'Viendo / Leyendo',
-                cover: '',
-                score: 98,
-                ratings: { animacion: 99, bandaSonora: 95, personajes: 99, ritmo: 97, guion: 99 },
-                parts: [
-                    { kind: 'Temporada', label: 'Edad Dorada', status: 'Terminado', score: 100 },
-                    { kind: 'Película', label: 'Trilogía Golden Age', status: 'Terminado', score: 85 }
-                ],
-                review: 'El mejor dibujo en tinta y una historia brutal.',
-                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 3
-            },
-            {
-                id: 'demo-3',
-                title: 'El Viaje de Chihiro',
-                type: 'Película',
-                genres: ['Magia', 'Fantasía', 'Aventura'],
-                year: '2001',
-                status: 'Terminado',
-                cover: '',
-                score: 92,
-                ratings: { animacion: 98, bandaSonora: 96, personajes: 88, ritmo: 88, guion: 90 },
-                parts: [],
-                review: 'Magia pura de Studio Ghibli en cada fotograma.',
-                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 2
-            },
-            {
-                id: 'demo-4',
-                title: 'The Promised Neverland (T2)',
-                type: 'Anime',
-                genres: ['Thriller', 'Misterio'],
-                year: '2021',
-                status: 'Terminado',
-                cover: '',
-                score: 34,
-                ratings: { animacion: 50, bandaSonora: 55, personajes: 30, ritmo: 18, guion: 17 },
-                parts: [
-                    { kind: 'Temporada', label: 'Temporada 1', status: 'Terminado', score: 90 },
-                    { kind: 'Temporada', label: 'Temporada 2', status: 'Terminado', score: 34 }
-                ],
-                review: 'Se saltaron arcos enteros del manga y arruinaron el final.',
-                updatedAt: Date.now() - 1000 * 60 * 60 * 24 * 1
+                isIdk: false,
+                ratings: { animacion: 90, personajes: 95, ritmo: 90, guion: 95 },
+                score: 93,
+                review: 'Equilibrio perfecto entre acción, drama y cierre redondo.',
+                meritBadge: 'masterpiece',
+                updatedAt: Date.now()
             }
         ];
 
         const GENRE_LIST = [
             'Acción', 'Romance', 'Comedia', 'Thriller', 'Misterio', 'Magia',
             'Mechas', 'Ciencia', 'Fantasía', 'Drama', 'Aventura', 'Slice of Life',
-            'Deportes'
+            'Deportes', 'Isekai'
         ];
 
-        const RATING_KEYS = [
+        const ANIME_RATING_KEYS = [
             { key: 'animacion', label: 'Animación' },
             { key: 'bandaSonora', label: 'Banda sonora' },
             { key: 'personajes', label: 'Personajes' },
             { key: 'ritmo', label: 'Ritmo' },
-            { key: 'guion', label: 'Guion' }
+            { key: 'guion', label: 'Guión' }
         ];
 
-        // Biblioteca de animaciones del banner
-        const BANNER_THEMES = [
-            {
-                id: 'sakura',
-                tag: '🌸 Sakura Night',
-                title: 'Tu archivo personal de Anime & Manga',
-                subtitle: 'Clasifica cada obra entre Peak absoluto y Puro poison.',
-                bg: 'linear-gradient(135deg, #1e1028 0%, #3b173a 50%, #140f1f 100%)'
-            },
-            {
-                id: 'speed',
-                tag: '⚡ Speed Lines',
-                title: 'Modo Acción Shonen',
-                subtitle: 'Encuentra tu próximo maratón o revisa tus clásicos.',
-                bg: 'linear-gradient(135deg, #0b132b 0%, #1c2541 55%, #0f172a 100%)'
-            },
-            {
-                id: 'peak',
-                tag: '👑 Aura Peak',
-                title: 'Solo obras maestras',
-                subtitle: 'Tu colección personal de 10/10 y momentos inolvidables.',
-                bg: 'linear-gradient(135deg, #1f1407 0%, #452809 55%, #160e05 100%)'
-            },
-            {
-                id: 'poison',
-                tag: '☠️ Modo Poison',
-                title: 'Zona de advertencia tóxica',
-                subtitle: 'Para recordar qué obras no deberías volver a tocar.',
-                bg: 'linear-gradient(135deg, #051c16 0%, #0b3b2e 55%, #061411 100%)'
-            }
+        const MANGA_RATING_KEYS = [
+            { key: 'animacion', label: 'Arte' },
+            { key: 'personajes', label: 'Personajes' },
+            { key: 'ritmo', label: 'Ritmo' },
+            { key: 'guion', label: 'Guión' }
         ];
+
+        function getRatingKeys(type = entryType ? entryType.value : 'Anime') {
+            return type === 'Manga' ? MANGA_RATING_KEYS : ANIME_RATING_KEYS;
+        }
+
+        // Referencias del formulario y modales
+        const itemModal = document.getElementById('itemModal');
+        const settingsModal = document.getElementById('settingsModal');
+        const itemForm = document.getElementById('itemForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const entryId = document.getElementById('entryId');
+        const entryTitle = document.getElementById('entryTitle');
+        const entryType = document.getElementById('entryType');
+        const entryYear = document.getElementById('entryYear');
+        const entryStatus = document.getElementById('entryStatus');
+        const entryReview = document.getElementById('entryReview');
+        const entryCoverUrl = document.getElementById('entryCoverUrl');
+        const uploadCoverInput = document.getElementById('uploadCoverInput');
+        const coverUrlHint = document.getElementById('coverUrlHint');
+        const deleteBtn = document.getElementById('deleteBtn');
+        const genreChipsContainer = document.getElementById('genreChipsContainer');
+        const genreCountLabel = document.getElementById('genreCountLabel');
+        const radarChart = document.getElementById('radarChart');
+        const radarSliders = document.getElementById('radarSliders');
+        const radarTotalText = document.getElementById('radarTotalText');
+        const scoreBadge = document.getElementById('scoreBadge');
+
+        let selectedGenres = [];
+        let currentRatings = { animacion: 85, personajes: 85, ritmo: 85, guion: 85, bandaSonora: 75 };
+
+        function updateRadarCompareBubble(focusKey = null) {
+            const bubble = document.getElementById('radarCompareBubble');
+            if (!bubble) return;
+
+            const isLocked = entryStatus.value === 'Pendiente' || currentIsIdk;
+            if (isLocked || !focusKey) {
+                bubble.classList.add('hidden');
+                return;
+            }
+
+            const activeKeys = getRatingKeys();
+            const metaKey = activeKeys.find(k => k.key === focusKey);
+            const targetVal = currentRatings[focusKey] || 0;
+            const currentId = entryId.value;
+
+            // Obras válidas para comparar (excluye la actual, pendientes e IDK)
+            const pool = items.filter(it =>
+                it.id !== currentId &&
+                it.status !== 'Pendiente' &&
+                !it.isIdk
+            );
+
+            const getVal = (it) => {
+                const raw = (it.ratings && typeof it.ratings[focusKey] === 'number')
+                    ? it.ratings[focusKey]
+                    : (it.score ?? 0);
+                return Math.round(raw / 5) * 5;
+            };
+
+            let exact = pool.filter(it => getVal(it) === targetVal);
+            let isExact = true;
+
+            if (exact.length === 0) {
+                exact = pool.filter(it => Math.abs(getVal(it) - targetVal) === 5);
+                isExact = false;
+            }
+
+            if (exact.length === 0) {
+                bubble.innerHTML = `<span class="text-gray-400">En <strong class="text-amber-300">${escapeHTML(metaKey?.label || focusKey)} (${targetVal}%)</strong> no tienes otras obras cerca todavía.</span>`;
+                bubble.classList.remove('hidden');
+                return;
+            }
+
+            const maxShow = 4;
+            const shown = exact.slice(0, maxShow);
+            const extra = exact.length - shown.length;
+
+            const pills = shown.map(it => {
+                const v = getVal(it);
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/10 text-gray-100 font-medium">${escapeHTML(it.title)}${isExact ? '' : ` <span class="text-amber-300/90">${v}%</span>`}</span>`;
+            }).join('');
+
+            bubble.innerHTML = `
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300/90 mr-0.5">
+                        ${isExact ? `${escapeHTML(metaKey?.label || focusKey)} · ${targetVal}%` : `${escapeHTML(metaKey?.label || focusKey)} · cerca de ${targetVal}%`}
+                    </span>
+                    ${pills}
+                    ${extra > 0 ? `<span class="text-[10px] text-gray-400">+${extra} más</span>` : ''}
+                </div>
+            `;
+            bubble.classList.remove('hidden');
+        }
+
+        function renderRadarSliders() {
+            const isLocked = entryStatus.value === 'Pendiente' || currentIsIdk;
+            const activeKeys = getRatingKeys();
+            radarSliders.innerHTML = activeKeys.map(k => {
+                if (k.key === 'bandaSonora') {
+                    const allowed = [50, 75, 100];
+                    const cur = currentRatings[k.key] ?? 75;
+                    const nearest = allowed.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a, 75);
+                    currentRatings[k.key] = nearest;
+                    return `
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-semibold text-gray-300">${k.label}</span>
+                            <span id="val-${k.key}" class="font-bold text-amber-300">${nearest}%</span>
+                        </div>
+                        <input type="range" min="50" max="100" step="25" value="${nearest}" data-key="${k.key}" ${isLocked ? 'disabled' : ''} class="radar-range w-full">
+                    </div>
+                    `;
+                }
+                currentRatings[k.key] = Math.round((currentRatings[k.key] || 0) / 5) * 5;
+                return `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-semibold text-gray-300">${k.label}</span>
+                        <span id="val-${k.key}" class="font-bold text-amber-300">${currentRatings[k.key]}%</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="5" value="${currentRatings[k.key]}" data-key="${k.key}" ${isLocked ? 'disabled' : ''} class="radar-range w-full">
+                </div>
+                `;
+            }).join('');
+
+            radarSliders.querySelectorAll('.radar-range').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const key = e.target.dataset.key;
+                    const val = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+                    currentRatings[key] = val;
+                    const lbl = document.getElementById(`val-${key}`);
+                    if (lbl) lbl.textContent = `${val}%`;
+                    updateScoreHeaderUI();
+                    updateRadarCompareBubble(key);
+                });
+                inp.addEventListener('focus', (e) => {
+                    updateRadarCompareBubble(e.target.dataset.key);
+                });
+            });
+            updateScoreHeaderUI();
+            if (isLocked) updateRadarCompareBubble(null);
+        }
+
+        // --- Búsqueda automática de portadas y géneros (AniList + respaldo Jikan/MyAnimeList) ---
+        const autoCoverBtn = document.getElementById('autoCoverBtn');
+
+        function mapExternalGenres(rawGenres) {
+            if (!Array.isArray(rawGenres)) return [];
+            const mapped = [];
+            const pushUnique = (g) => {
+                if (GENRE_LIST.includes(g) && !mapped.includes(g) && mapped.length < 3) {
+                    mapped.push(g);
+                }
+            };
+            rawGenres.forEach(item => {
+                const name = (typeof item === 'string' ? item : (item?.name || '')).toLowerCase();
+                if (!name) return;
+                if (name.includes('action')) pushUnique('Acción');
+                else if (name.includes('romance')) pushUnique('Romance');
+                else if (name.includes('comedy')) pushUnique('Comedia');
+                else if (name.includes('thriller') || name.includes('suspense')) pushUnique('Thriller');
+                else if (name.includes('mystery')) pushUnique('Misterio');
+                else if (name.includes('mahou') || name.includes('magic')) pushUnique('Magia');
+                else if (name.includes('mecha')) pushUnique('Mechas');
+                else if (name.includes('sci-fi') || name.includes('science')) pushUnique('Ciencia');
+                else if (name.includes('fantasy')) pushUnique('Fantasía');
+                else if (name.includes('drama')) pushUnique('Drama');
+                else if (name.includes('adventure')) pushUnique('Aventura');
+                else if (name.includes('slice of life')) pushUnique('Slice of Life');
+                else if (name.includes('sports')) pushUnique('Deportes');
+                else if (name.includes('isekai')) pushUnique('Isekai');
+            });
+            return mapped;
+        }
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchAutoCover() {
+            const title = entryTitle.value.trim();
+            if (!title) {
+                showToast('Escribe primero un título');
+                entryTitle.focus();
+                return;
+            }
+
+            const isManga = entryType.value === 'Manga';
+            const originalHTML = autoCoverBtn.innerHTML;
+            autoCoverBtn.disabled = true;
+            autoCoverBtn.innerHTML = '<span>⏳</span>';
+
+            let imgUrl = '';
+            let foundYear = null;
+            let foundGenres = [];
+
+            // 1) Intento principal: AniList GraphQL (con timeout para que no se cuelgue en móvil)
+            try {
+                const anilistQuery = `
+                    query ($search: String, $type: MediaType) {
+                        Media(search: $search, type: $type) {
+                            coverImage { extraLarge large }
+                            startDate { year }
+                            genres
+                            tags { name }
+                        }
+                    }
+                `;
+                const res = await fetchWithTimeout('https://graphql.anilist.co', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        query: anilistQuery,
+                        variables: { search: title, type: isManga ? 'MANGA' : 'ANIME' }
+                    })
+                }, 6000);
+                if (res.ok) {
+                    const json = await res.json();
+                    const media = json?.data?.Media;
+                    imgUrl = media?.coverImage?.extraLarge || media?.coverImage?.large || '';
+                    foundYear = media?.startDate?.year || null;
+                    const rawList = [
+                        ...(Array.isArray(media?.genres) ? media.genres : []),
+                        ...(Array.isArray(media?.tags) ? media.tags.map(t => t.name) : [])
+                    ];
+                    foundGenres = mapExternalGenres(rawList);
+                }
+            } catch (e) {
+                // Silencioso o timeout: probaremos con Jikan como respaldo
+            }
+
+            // 2) Respaldo: Jikan (MyAnimeList)
+            if (!imgUrl) {
+                try {
+                    const endpoint = isManga ? 'manga' : 'anime';
+                    const res = await fetchWithTimeout(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`, {}, 6000);
+                    if (res.ok) {
+                        const json = await res.json();
+                        const hit = json?.data?.[0];
+                        imgUrl = hit?.images?.jpg?.large_image_url || hit?.images?.jpg?.image_url || '';
+                        foundYear = foundYear || hit?.year || hit?.aired?.prop?.from?.year || hit?.published?.prop?.from?.year || null;
+                        if (!foundGenres.length) {
+                            const rawList = [
+                                ...(Array.isArray(hit?.genres) ? hit.genres : []),
+                                ...(Array.isArray(hit?.themes) ? hit.themes : [])
+                            ];
+                            foundGenres = mapExternalGenres(rawList);
+                        }
+                    }
+                } catch (e) {
+                    // Ambas APIs fallaron o agotaron tiempo
+                }
+            }
+
+            autoCoverBtn.disabled = false;
+            autoCoverBtn.innerHTML = originalHTML;
+
+            if (!imgUrl) {
+                showToast('Tardó demasiado o no hubo respuesta en el móvil');
+                return;
+            }
+
+            entryCoverUrl.value = imgUrl;
+            coverUrlHint.classList.add('hidden');
+            updateCoverPreview(imgUrl);
+
+            if (!entryYear.value.trim() && foundYear) {
+                entryYear.value = String(foundYear);
+            }
+
+            if (foundGenres.length > 0) {
+                selectedGenres = foundGenres;
+                renderGenreChips();
+            }
+
+            showToast(foundGenres.length > 0 ? 'Portada y géneros encontrados' : 'Portada encontrada');
+        }
 
         // Estado
         let items = loadItems();
@@ -849,6 +1058,29 @@
             return `<span>${meta.icon}</span>`;
         }
 
+        const BANNER_THEMES = [
+            {
+                id: 'sakura',
+                name: 'Sakura Night',
+                bg: 'radial-gradient(circle at 20% 20%, rgba(244, 114, 182, 0.16), transparent 45%), radial-gradient(circle at 80% 30%, rgba(167, 139, 250, 0.12), transparent 50%), #0b0d12'
+            },
+            {
+                id: 'speed',
+                name: 'Shonen Speed',
+                bg: 'radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.14), transparent 45%), #0b0d12'
+            },
+            {
+                id: 'peak',
+                name: 'Peak Aura',
+                bg: 'radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.15), transparent 50%), #0b0d12'
+            },
+            {
+                id: 'poison',
+                name: 'Poison',
+                bg: 'radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.14), transparent 50%), #0b0d12'
+            }
+        ];
+
         function applyBanner(idx) {
             currentBannerIdx = (idx + BANNER_THEMES.length) % BANNER_THEMES.length;
             const theme = BANNER_THEMES[currentBannerIdx];
@@ -927,12 +1159,15 @@
         }
         function getItemGenres(item) {
             if (Array.isArray(item.genres) && item.genres.length) return item.genres.slice(0, 3);
-            if (item.genre) return [item.genre];
-            return [];
+            return item.genre ? [item.genre] : [];
         }
 
-        function computeAverageScore(ratings) {
-            const vals = RATING_KEYS.map(k => Math.max(0, Math.min(100, parseInt(ratings[k.key], 10) || 0)));
+        function computeAverageScore(ratings, type = entryType ? entryType.value : 'Anime') {
+            const keys = getRatingKeys(type);
+            const vals = keys.map(k => {
+                const fallback = k.key === 'bandaSonora' ? 75 : 0;
+                return Math.max(0, Math.min(100, parseInt(ratings[k.key] ?? fallback, 10) || 0));
+            });
             return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
         }
 
@@ -964,8 +1199,9 @@
         }
 
         function renderRadarSVG() {
+            const activeKeys = getRatingKeys();
             const cx = 120, cy = 112, maxR = 72;
-            const n = RATING_KEYS.length;
+            const n = activeKeys.length;
             const angleAt = i => (-Math.PI / 2) + (i * 2 * Math.PI / n);
             const pt = (i, ratio) => {
                 const a = angleAt(i);
@@ -974,20 +1210,20 @@
 
             let grid = '';
             [0.25, 0.5, 0.75, 1].forEach(lvl => {
-                const pts = RATING_KEYS.map((_, i) => pt(i, lvl).map(v => v.toFixed(1)).join(',')).join(' ');
+                const pts = activeKeys.map((_, i) => pt(i, lvl).map(v => v.toFixed(1)).join(',')).join(' ');
                 grid += `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
             });
 
             let axes = '';
             let labels = '';
-            RATING_KEYS.forEach((k, i) => {
+            activeKeys.forEach((k, i) => {
                 const [x, y] = pt(i, 1);
                 axes += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
                 const [lx, ly] = pt(i, 1.24);
                 labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#cbd5e1" font-size="9.5" font-weight="600">${k.label}</text>`;
             });
 
-            const valPts = RATING_KEYS.map((k, i) => pt(i, (currentRatings[k.key] || 0) / 100).map(v => v.toFixed(1)).join(',')).join(' ');
+            const valPts = activeKeys.map((k, i) => pt(i, (currentRatings[k.key] || 0) / 100).map(v => v.toFixed(1)).join(',')).join(' ');
             const avg = computeAverageScore(currentRatings);
             let strokeColor = '#34d399', fillColor = 'rgba(52,211,153,0.28)'; // Puro poison
             if (avg >= 80) {
@@ -1001,7 +1237,7 @@
             }
 
             let dots = '';
-            RATING_KEYS.forEach((k, i) => {
+            activeKeys.forEach((k, i) => {
                 const [dx, dy] = pt(i, (currentRatings[k.key] || 0) / 100);
                 dots += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.5" fill="${strokeColor}" stroke="#0b0d12" stroke-width="1.2"/>`;
             });
@@ -1016,7 +1252,6 @@
             const radarPendingHint = document.getElementById('radarPendingHint');
             const radarIdkHint = document.getElementById('radarIdkHint');
             const radarControlsWrap = document.getElementById('radarControlsWrap');
-            const idkToggleBtn = document.getElementById('idkToggleBtn');
 
             if (radarSection && radarPendingHint && radarControlsWrap) {
                 radarSection.classList.toggle('opacity-55', isPending);
@@ -1027,21 +1262,12 @@
                 radarControlsWrap.classList.toggle('opacity-50', !isPending && currentIsIdk);
             }
 
-            if (idkToggleBtn) {
-                idkToggleBtn.disabled = isPending;
-                idkToggleBtn.classList.toggle('opacity-40', isPending);
-                idkToggleBtn.classList.toggle('pointer-events-none', isPending);
-                if (currentIsIdk && !isPending) {
-                    idkToggleBtn.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full border border-white bg-white text-gray-950 shadow-sm transition active:scale-95';
-                } else {
-                    idkToggleBtn.className = 'text-xs font-bold px-2.5 py-1 rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20 transition active:scale-95';
-                }
-            }
+            scoreBadge.disabled = isPending;
 
             if (isPending) {
                 radarTotalText.innerHTML = `Media global: <strong class="text-gray-400">Sin valorar</strong>`;
                 scoreBadge.innerHTML = `⏳ Pendiente`;
-                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border bg-gray-500/15 text-gray-300 border-gray-500/30`;
+                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border bg-gray-500/15 text-gray-300 border-gray-500/30 opacity-60 cursor-not-allowed`;
                 renderRadarSVG();
                 return;
             }
@@ -1049,7 +1275,7 @@
             if (currentIsIdk) {
                 radarTotalText.innerHTML = `Media global: <strong class="text-white">IDK</strong>`;
                 scoreBadge.innerHTML = `🤷 IDK`;
-                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-full border border-white bg-white text-gray-950`;
+                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-full border border-white bg-white text-gray-950 cursor-pointer transition active:scale-95`;
                 renderRadarSVG();
                 return;
             }
@@ -1058,44 +1284,8 @@
             const meta = getScoreMeta(avg);
             radarTotalText.innerHTML = `Media global: <strong class="text-white">${avg}%</strong>`;
             scoreBadge.innerHTML = `${renderScoreIcon(meta, 'w-4 h-4')} ${meta.label}`;
-            scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${meta.badgeClass}`;
+            scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer transition active:scale-95 ${meta.badgeClass}`;
             renderRadarSVG();
-        }
-
-        function renderRadarSliders() {
-            const isLocked = entryStatus.value === 'Pendiente' || currentIsIdk;
-            radarSliders.innerHTML = RATING_KEYS.map(k => {
-                const isSoundtrack = k.key === 'bandaSonora';
-                const minVal = isSoundtrack ? 50 : 0;
-                const stepVal = isSoundtrack ? 25 : 5;
-                if (isSoundtrack) {
-                    const v = currentRatings[k.key];
-                    currentRatings[k.key] = v >= 88 ? 100 : (v >= 63 ? 75 : 50);
-                } else {
-                    currentRatings[k.key] = Math.round((currentRatings[k.key] || 0) / 5) * 5;
-                }
-                return `
-                <div class="space-y-1">
-                    <div class="flex items-center justify-between text-[11px]">
-                        <span class="font-semibold text-gray-300">${k.label}</span>
-                        <span id="val-${k.key}" class="font-bold text-amber-300">${currentRatings[k.key]}%</span>
-                    </div>
-                    <input type="range" min="${minVal}" max="100" step="${stepVal}" value="${currentRatings[k.key]}" data-key="${k.key}" ${isLocked ? 'disabled' : ''} class="radar-range w-full">
-                </div>
-                `;
-            }).join('');
-
-            radarSliders.querySelectorAll('.radar-range').forEach(inp => {
-                inp.addEventListener('input', (e) => {
-                    const key = e.target.dataset.key;
-                    const val = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
-                    currentRatings[key] = val;
-                    const lbl = document.getElementById(`val-${key}`);
-                    if (lbl) lbl.textContent = `${val}%`;
-                    updateScoreHeaderUI();
-                });
-            });
-            updateScoreHeaderUI();
         }
 
         // Manejador seguro cuando falla una imagen de portada
@@ -1361,98 +1551,6 @@
             updateCoverPreview(url);
         });
 
-        // --- Búsqueda automática de portadas (AniList + respaldo Jikan/MyAnimeList) ---
-        const autoCoverBtn = document.getElementById('autoCoverBtn');
-
-        async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-                return await fetch(url, { ...options, signal: controller.signal });
-            } finally {
-                clearTimeout(timer);
-            }
-        }
-
-        async function fetchAutoCover() {
-            const title = entryTitle.value.trim();
-            if (!title) {
-                showToast('Escribe primero un título');
-                entryTitle.focus();
-                return;
-            }
-
-            const isManga = entryType.value === 'Manga';
-            const originalHTML = autoCoverBtn.innerHTML;
-            autoCoverBtn.disabled = true;
-            autoCoverBtn.innerHTML = '<span>⏳</span>';
-
-            let imgUrl = '';
-            let foundYear = null;
-
-            // 1) Intento principal: AniList GraphQL (con timeout para que no se cuelgue en móvil)
-            try {
-                const anilistQuery = `
-                    query ($search: String, $type: MediaType) {
-                        Media(search: $search, type: $type) {
-                            coverImage { extraLarge large }
-                            startDate { year }
-                        }
-                    }
-                `;
-                const res = await fetchWithTimeout('https://graphql.anilist.co', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({
-                        query: anilistQuery,
-                        variables: { search: title, type: isManga ? 'MANGA' : 'ANIME' }
-                    })
-                }, 6000);
-                if (res.ok) {
-                    const json = await res.json();
-                    const media = json?.data?.Media;
-                    imgUrl = media?.coverImage?.extraLarge || media?.coverImage?.large || '';
-                    foundYear = media?.startDate?.year || null;
-                }
-            } catch (e) {
-                // Silencioso o timeout: probaremos con Jikan como respaldo
-            }
-
-            // 2) Respaldo: Jikan (MyAnimeList)
-            if (!imgUrl) {
-                try {
-                    const endpoint = isManga ? 'manga' : 'anime';
-                    const res = await fetchWithTimeout(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`, {}, 6000);
-                    if (res.ok) {
-                        const json = await res.json();
-                        const hit = json?.data?.[0];
-                        imgUrl = hit?.images?.jpg?.large_image_url || hit?.images?.jpg?.image_url || '';
-                        foundYear = foundYear || hit?.year || hit?.aired?.prop?.from?.year || hit?.published?.prop?.from?.year || null;
-                    }
-                } catch (e) {
-                    // Ambas APIs fallaron o agotaron tiempo
-                }
-            }
-
-            autoCoverBtn.disabled = false;
-            autoCoverBtn.innerHTML = originalHTML;
-
-            if (!imgUrl) {
-                showToast('Tardó demasiado o no hubo respuesta en el móvil');
-                return;
-            }
-
-            entryCoverUrl.value = imgUrl;
-            coverUrlHint.classList.add('hidden');
-            updateCoverPreview(imgUrl);
-
-            if (!entryYear.value.trim() && foundYear) {
-                entryYear.value = String(foundYear);
-            }
-
-            showToast('Portada encontrada');
-        }
-
         autoCoverBtn.addEventListener('click', fetchAutoCover);
 
         uploadCoverInput.addEventListener('change', (e) => {
@@ -1490,7 +1588,7 @@
             updateCoverPreview('');
             selectedGenres = ['Acción'];
             currentIsIdk = false;
-            currentRatings = { animacion: 85, bandaSonora: 85, personajes: 85, ritmo: 85, guion: 85 };
+            currentRatings = { animacion: 85, personajes: 85, ritmo: 85, guion: 85, bandaSonora: 75 };
             renderGenreChips();
             renderRadarSliders();
             modalTitle.textContent = 'Añadir nueva obra';
@@ -1514,11 +1612,11 @@
             const base = item.score ?? 80;
             currentRatings = item.ratings ? {
                 animacion: item.ratings.animacion ?? base,
-                bandaSonora: item.ratings.bandaSonora ?? base,
                 personajes: item.ratings.personajes ?? base,
                 ritmo: item.ratings.ritmo ?? base,
-                guion: item.ratings.guion ?? base
-            } : { animacion: base, bandaSonora: base, personajes: base, ritmo: base, guion: base };
+                guion: item.ratings.guion ?? base,
+                bandaSonora: item.ratings.bandaSonora ?? 75
+            } : { animacion: base, personajes: base, ritmo: base, guion: base, bandaSonora: 75 };
             renderGenreChips();
             renderRadarSliders();
 
@@ -1565,7 +1663,11 @@
             renderRadarSliders();
         });
 
-        document.getElementById('idkToggleBtn')?.addEventListener('click', () => {
+        entryType.addEventListener('change', () => {
+            renderRadarSliders();
+        });
+
+        scoreBadge.addEventListener('click', () => {
             if (entryStatus.value === 'Pendiente') return;
             currentIsIdk = !currentIsIdk;
             renderRadarSliders();
@@ -1605,7 +1707,7 @@
             }
 
             const ratingsCopy = { ...currentRatings };
-            const avgScore = computeAverageScore(ratingsCopy);
+            const avgScore = computeAverageScore(ratingsCopy, entryType.value);
 
             const payload = {
                 id: entryId.value || 'item-' + Date.now(),
