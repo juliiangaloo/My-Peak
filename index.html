@@ -303,6 +303,9 @@
                             <span class="hidden sm:inline">Portada</span>
                         </button>
                     </div>
+                    <p id="duplicateTitleHint" class="hidden text-[11px] font-medium text-amber-400 mt-1.5">
+                        ⚠️ Ya tienes una obra con ese título en tu catálogo.
+                    </p>
                 </div>
 
                 <!-- Portada de la obra (sin conexión externa) -->
@@ -379,28 +382,31 @@
                             <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider block">Valoración (Tela de araña)</label>
                             <span id="radarTotalText" class="text-xs text-gray-300 font-semibold">Media global: <strong class="text-white">85%</strong></span>
                         </div>
-                        <span id="scoreBadge" class="text-xs font-bold px-2.5 py-1 rounded-full border">👑 Peak absoluto</span>
+                        <div class="flex items-center gap-2">
+                            <button
+                                id="idkToggleBtn"
+                                type="button"
+                                title="Visto o leído, pero no lo recuerdo"
+                                class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20 transition active:scale-95"
+                            >
+                                🤷 IDK
+                            </button>
+                            <span id="scoreBadge" class="text-xs font-bold px-2.5 py-1 rounded-full border">👑 Peak absoluto</span>
+                        </div>
                     </div>
 
                     <p id="radarPendingHint" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
                         Esta obra está en estado <strong>Pendiente</strong>: la valoración está desactivada hasta que la empieces.
                     </p>
 
+                    <p id="radarIdkHint" class="hidden text-[11px] text-gray-200 bg-white/10 border border-white/25 rounded-xl px-3 py-2">
+                        Modo <strong>IDK</strong> activado: vista o leída, pero sin recordarla lo suficiente para hacer un rating.
+                    </p>
+
                     <div id="radarControlsWrap" class="flex flex-col sm:flex-row items-center gap-4">
                         <svg id="radarChart" viewBox="0 0 240 220" class="w-48 h-44 shrink-0"></svg>
                         <div id="radarSliders" class="w-full flex-1 space-y-2"></div>
                     </div>
-                </div>
-
-                <!-- Bloques de Temporadas / Películas / OVAs -->
-                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Temporadas / Películas / OVAs</label>
-                        <button type="button" id="addPartBtn" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition active:scale-95">
-                            + Añadir bloque
-                        </button>
-                    </div>
-                    <div id="partsContainer" class="space-y-2"></div>
                 </div>
 
                 <!-- Reseña personal -->
@@ -439,11 +445,7 @@
                 </button>
             </div>
             <div class="p-5 space-y-4">
-                <div>
-                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Animación de fondo</p>
-                    <div id="bannerPickerGrid" class="grid grid-cols-2 gap-2"></div>
-                </div>
-                <div class="border-t border-borderDark pt-4 space-y-2.5">
+                <div class="space-y-2.5">
                     <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Copia de seguridad (JSON)</p>
                     <button id="exportJsonBtn" type="button" class="w-full bg-card hover:bg-cardHover border border-borderDark text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
                         Exportar catálogo (.json)
@@ -460,6 +462,16 @@
     <!-- Toast de notificación -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-white text-gray-950 text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl">
         Guardado
+    </div>
+
+    <!-- Modal: Imagen de portada ampliada (Lightbox) -->
+    <div id="coverLightbox" class="fixed inset-0 z-[55] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4 cursor-zoom-out">
+        <button id="closeCoverLightbox" type="button" title="Cerrar" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition active:scale-95">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+        <img id="coverLightboxImg" src="" alt="Portada ampliada" class="max-w-[92vw] max-h-[85vh] rounded-2xl object-contain shadow-2xl border border-white/15">
     </div>
 
     <!-- Botón flotante para cambiar entre Vista Tarjetas / Vista Lista -->
@@ -658,12 +670,11 @@
         let activeType = 'Todos';
         let currentBannerIdx = 0;
         let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'list' ? 'list' : 'grid';
-
+        let currentIsIdk = false;
         // Referencias DOM
         const itemCounter = document.getElementById('itemCounter');
         const heroBanner = document.getElementById('heroBanner');
         const bannerCanvas = document.getElementById('bannerCanvas');
-        const bannerPickerGrid = document.getElementById('bannerPickerGrid');
 
         const searchInput = document.getElementById('searchInput');
         const sortSelect = document.getElementById('sortSelect');
@@ -770,10 +781,12 @@
 
         function getScoreMeta(score) {
             if (score >= 80) {
+                const peakIcons = ['Peak/WRITING.png', 'Peak/chopper.gif'];
+                const randomIcon = peakIcons[Math.floor(Math.random() * peakIcons.length)];
                 return {
-                    label: 'Peak absoluto',
+                    label: 'Peak',
                     icon: '👑',
-                    iconImg: 'Peak/WRITING.png', // O 'Peak/chopper.gif' si prefieres el GIF animado
+                    iconImg: randomIcon,
                     textClass: 'text-amber-400',
                     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
                     barClass: 'bg-gradient-to-r from-amber-500 to-yellow-300'
@@ -781,7 +794,7 @@
             }
             if (score >= 60) {
                 return {
-                    label: 'Buena',
+                    label: 'Good',
                     icon: '🔥',
                     textClass: 'text-orange-400',
                     badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
@@ -799,7 +812,7 @@
             }
             if (score >= 20) {
                 return {
-                    label: 'Malilla',
+                    label: 'Bad',
                     icon: '😬',
                     textClass: 'text-rose-400',
                     badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
@@ -807,7 +820,7 @@
                 };
             }
             return {
-                label: 'Puro poison',
+                label: 'WTF',
                 icon: '☠️',
                 textClass: 'text-emerald-400',
                 badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
@@ -892,17 +905,6 @@
                     bannerCanvas.appendChild(el);
                 }
             }
-
-            bannerPickerGrid.innerHTML = BANNER_THEMES.map((t, i) => `
-                <button type="button" data-idx="${i}" class="banner-opt text-left px-3 py-2 rounded-xl border text-xs font-semibold transition ${
-                    i === currentBannerIdx
-                        ? 'bg-amber-500/15 border-amber-400 text-amber-300'
-                        : 'bg-card border-borderDark text-gray-300 hover:border-gray-600'
-                }">${escapeHTML(t.tag)}</button>
-            `).join('');
-            bannerPickerGrid.querySelectorAll('.banner-opt').forEach(btn => {
-                btn.addEventListener('click', () => applyBanner(parseInt(btn.dataset.idx, 10)));
-            });
         }
 
         function loadItems() {
@@ -1009,21 +1011,45 @@
 
         function updateScoreHeaderUI() {
             const isPending = entryStatus.value === 'Pendiente';
+            const isLocked = isPending || currentIsIdk;
             const radarSection = document.getElementById('radarSection');
             const radarPendingHint = document.getElementById('radarPendingHint');
+            const radarIdkHint = document.getElementById('radarIdkHint');
             const radarControlsWrap = document.getElementById('radarControlsWrap');
+            const idkToggleBtn = document.getElementById('idkToggleBtn');
 
             if (radarSection && radarPendingHint && radarControlsWrap) {
                 radarSection.classList.toggle('opacity-55', isPending);
                 radarPendingHint.classList.toggle('hidden', !isPending);
-                radarControlsWrap.classList.toggle('pointer-events-none', isPending);
-                radarControlsWrap.classList.toggle('grayscale', isPending);
+                if (radarIdkHint) radarIdkHint.classList.toggle('hidden', isPending || !currentIsIdk);
+                radarControlsWrap.classList.toggle('pointer-events-none', isLocked);
+                radarControlsWrap.classList.toggle('grayscale', isLocked);
+                radarControlsWrap.classList.toggle('opacity-50', !isPending && currentIsIdk);
+            }
+
+            if (idkToggleBtn) {
+                idkToggleBtn.disabled = isPending;
+                idkToggleBtn.classList.toggle('opacity-40', isPending);
+                idkToggleBtn.classList.toggle('pointer-events-none', isPending);
+                if (currentIsIdk && !isPending) {
+                    idkToggleBtn.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full border border-white bg-white text-gray-950 shadow-sm transition active:scale-95';
+                } else {
+                    idkToggleBtn.className = 'text-xs font-bold px-2.5 py-1 rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20 transition active:scale-95';
+                }
             }
 
             if (isPending) {
                 radarTotalText.innerHTML = `Media global: <strong class="text-gray-400">Sin valorar</strong>`;
                 scoreBadge.innerHTML = `⏳ Pendiente`;
                 scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border bg-gray-500/15 text-gray-300 border-gray-500/30`;
+                renderRadarSVG();
+                return;
+            }
+
+            if (currentIsIdk) {
+                radarTotalText.innerHTML = `Media global: <strong class="text-white">IDK</strong>`;
+                scoreBadge.innerHTML = `🤷 IDK`;
+                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-full border border-white bg-white text-gray-950`;
                 renderRadarSVG();
                 return;
             }
@@ -1037,7 +1063,7 @@
         }
 
         function renderRadarSliders() {
-            const isPending = entryStatus.value === 'Pendiente';
+            const isLocked = entryStatus.value === 'Pendiente' || currentIsIdk;
             radarSliders.innerHTML = RATING_KEYS.map(k => {
                 const isSoundtrack = k.key === 'bandaSonora';
                 const minVal = isSoundtrack ? 50 : 0;
@@ -1054,7 +1080,7 @@
                         <span class="font-semibold text-gray-300">${k.label}</span>
                         <span id="val-${k.key}" class="font-bold text-amber-300">${currentRatings[k.key]}%</span>
                     </div>
-                    <input type="range" min="${minVal}" max="100" step="${stepVal}" value="${currentRatings[k.key]}" data-key="${k.key}" ${isPending ? 'disabled' : ''} class="radar-range w-full">
+                    <input type="range" min="${minVal}" max="100" step="${stepVal}" value="${currentRatings[k.key]}" data-key="${k.key}" ${isLocked ? 'disabled' : ''} class="radar-range w-full">
                 </div>
                 `;
             }).join('');
@@ -1070,37 +1096,6 @@
                 });
             });
             updateScoreHeaderUI();
-        }
-
-        function renderParts() {
-            if (!currentParts.length) {
-                partsContainer.innerHTML = '<p class="text-[11px] text-gray-500 italic">Sin bloques añadidos (opcional). Úsalo para separar Temporada 1, Temporada 2, Película, OVA...</p>';
-                return;
-            }
-            partsContainer.innerHTML = currentParts.map((p, idx) => `
-                <div class="part-row flex flex-wrap sm:flex-nowrap items-center gap-2 bg-[#0f1115] border border-borderDark rounded-xl p-2" data-idx="${idx}">
-                    <select class="part-kind bg-card border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-gray-200 focus:outline-none focus:border-peak">
-                        ${['Temporada', 'Película', 'OVA', 'Especial', 'Arco'].map(opt => `<option value="${opt}" ${p.kind === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-                    </select>
-                    <input type="text" value="${escapeHTML(p.label || '')}" placeholder="Ej. Temporada 2 / Mugen Train" class="part-label flex-1 min-w-[120px] bg-card border border-borderDark rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-peak">
-                    <input type="number" min="0" max="100" value="${p.score ?? ''}" placeholder="%" class="part-score w-14 bg-card border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-center text-white placeholder-gray-500 focus:outline-none focus:border-peak">
-                    <button type="button" class="remove-part p-1.5 rounded-lg text-red-400 hover:bg-red-500/15 transition" title="Quitar bloque">✕</button>
-                </div>
-            `).join('');
-
-            partsContainer.querySelectorAll('.part-row').forEach(row => {
-                const idx = parseInt(row.dataset.idx, 10);
-                row.querySelector('.part-kind').addEventListener('change', e => currentParts[idx].kind = e.target.value);
-                row.querySelector('.part-label').addEventListener('input', e => currentParts[idx].label = e.target.value);
-                row.querySelector('.part-score').addEventListener('input', e => {
-                    const v = e.target.value.trim();
-                    currentParts[idx].score = v === '' ? null : Math.max(0, Math.min(100, parseInt(v, 10) || 0));
-                });
-                row.querySelector('.remove-part').addEventListener('click', () => {
-                    currentParts.splice(idx, 1);
-                    renderParts();
-                });
-            });
         }
 
         // Manejador seguro cuando falla una imagen de portada
@@ -1157,15 +1152,20 @@
                 itemsGrid.innerHTML = filtered.map(item => {
                     const meta = getScoreMeta(item.score);
                     const isPending = item.status === 'Pendiente';
+                    const isIdk = !isPending && Boolean(item.isIdk);
                     const rightContent = isPending
                         ? `<div class="shrink-0 pending-stamp inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full">
                                <span class="text-sm leading-none">⏳</span>
                                <span class="text-slate-300 text-[10px] font-bold uppercase tracking-wider">Pendiente</span>
                            </div>`
-                        : `<div class="shrink-0 flex items-center gap-1.5">
-                               <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
-                               <span class="text-sm sm:text-base font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
-                           </div>`;
+                        : isIdk
+                            ? `<div class="shrink-0 inline-flex items-center justify-center px-3 py-1 rounded-full bg-white text-gray-950 text-[11px] font-extrabold tracking-wider shadow-sm">
+                                   IDK
+                               </div>`
+                            : `<div class="shrink-0 flex items-center gap-1.5">
+                                   <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
+                                   <span class="text-sm sm:text-base font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
+                               </div>`;
                     return `
                     <article
                         data-id="${escapeHTML(item.id)}"
@@ -1184,11 +1184,11 @@
                 itemsGrid.innerHTML = filtered.map(item => {
                     const meta = getScoreMeta(item.score);
                     const isPending = item.status === 'Pendiente';
+                    const isIdk = !isPending && Boolean(item.isIdk);
                     const icon = getTypeIcon(item.type);
                     const itemGenres = getItemGenres(item);
-                    const partsCount = Array.isArray(item.parts) ? item.parts.length : 0;
                     const coverHtml = item.cover
-                        ? `<img src="${escapeHTML(item.cover)}" alt="${escapeHTML(item.title)}" data-fallback-icon="${escapeHTML(icon)}" class="cover-img w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl object-cover shrink-0 border border-borderDark bg-[#0f1115]">`
+                        ? `<img src="${escapeHTML(item.cover)}" alt="${escapeHTML(item.title)}" data-fallback-icon="${escapeHTML(icon)}" title="Pulsa para ampliar" class="cover-img w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl object-cover shrink-0 border border-borderDark bg-[#0f1115] cursor-zoom-in hover:brightness-110 transition">`
                         : `<div class="w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl shrink-0 border border-borderDark bg-[#0f1115] flex items-center justify-center text-2xl">${icon}</div>`;
 
                     const scoreBlock = isPending
@@ -1198,17 +1198,23 @@
                                    <span class="text-slate-300 text-[9px] font-bold uppercase tracking-wider">Pendiente</span>
                                </span>
                            </div>`
-                        : `<div class="shrink-0 flex flex-col items-end">
-                               <div class="flex items-center gap-1">
-                                   <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
-                                   <span class="text-lg font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
-                               </div>
-                               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 mt-0.5 rounded-full border ${meta.badgeClass}">
-                                   ${meta.label}
-                               </span>
-                           </div>`;
+                        : isIdk
+                            ? `<div class="shrink-0 flex flex-col items-end">
+                                   <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white text-gray-950 text-xs font-extrabold tracking-wider shadow-sm">
+                                       IDK
+                                   </span>
+                               </div>`
+                            : `<div class="shrink-0 flex flex-col items-end">
+                                   <div class="flex items-center gap-1">
+                                       <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
+                                       <span class="text-lg font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
+                                   </div>
+                                   <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 mt-0.5 rounded-full border ${meta.badgeClass}">
+                                       ${meta.label}
+                                   </span>
+                               </div>`;
 
-                    const bottomBar = isPending
+                    const bottomBar = (isPending || isIdk)
                         ? `<div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"></div>`
                         : `<div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                                <div class="h-full ${meta.barClass} rounded-full transition-all duration-300" style="width: ${Math.max(0, Math.min(100, item.score))}%"></div>
@@ -1239,10 +1245,11 @@
                                     ${scoreBlock}
                                 </div>
 
+                                ${isIdk ? '' : `
                                 <p class="text-xs text-gray-400 leading-relaxed line-clamp-2">
                                     ${item.review ? escapeHTML(item.review) : '<span class="italic text-gray-500">Sin notas todavía. Pulsa para añadir tu reseña.</span>'}
                                 </p>
-                                ${partsCount ? `<div class="text-[10px] font-semibold text-amber-300/90">📚 ${partsCount} ${partsCount === 1 ? 'bloque' : 'bloques'} (Temp / Película / OVA)</div>` : ''}
+                                `}
                             </div>
                         </div>
 
@@ -1286,8 +1293,41 @@
                 img.addEventListener('error', () => {
                     handleCoverError(img, img.dataset.fallbackIcon);
                 }, { once: true });
+
+                img.addEventListener('click', (e) => {
+                    if (activeBadgeToPin) return;
+                    e.stopPropagation();
+                    openCoverLightbox(img.src, img.alt);
+                });
             });
         }
+
+        // --- Lightbox de portada ampliada ---
+        const coverLightbox = document.getElementById('coverLightbox');
+        const coverLightboxImg = document.getElementById('coverLightboxImg');
+
+        function openCoverLightbox(src, alt) {
+            if (!coverLightbox || !coverLightboxImg || !src) return;
+            coverLightboxImg.src = src;
+            coverLightboxImg.alt = alt || 'Portada ampliada';
+            coverLightbox.classList.remove('hidden');
+            coverLightbox.classList.add('flex');
+        }
+
+        function closeCoverLightboxFn() {
+            if (!coverLightbox) return;
+            coverLightbox.classList.add('hidden');
+            coverLightbox.classList.remove('flex');
+            coverLightboxImg.src = '';
+        }
+
+        if (coverLightbox) {
+            coverLightbox.addEventListener('click', closeCoverLightboxFn);
+        }
+        document.getElementById('closeCoverLightbox')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeCoverLightboxFn();
+        });
 
         // --- Portada: vista previa y limpieza ---
         let currentCoverData = '';
@@ -1446,13 +1486,13 @@
             entryCoverUrl.value = '';
             uploadCoverInput.value = '';
             coverUrlHint.classList.add('hidden');
+            document.getElementById('duplicateTitleHint')?.classList.add('hidden');
             updateCoverPreview('');
             selectedGenres = ['Acción'];
+            currentIsIdk = false;
             currentRatings = { animacion: 85, bandaSonora: 85, personajes: 85, ritmo: 85, guion: 85 };
-            currentParts = [];
             renderGenreChips();
             renderRadarSliders();
-            renderParts();
             modalTitle.textContent = 'Añadir nueva obra';
             deleteBtn.classList.add('hidden');
             itemModal.classList.remove('hidden');
@@ -1470,6 +1510,7 @@
             entryYear.value = item.year || '';
             entryStatus.value = item.status;
             selectedGenres = getItemGenres(item);
+            currentIsIdk = Boolean(item.isIdk);
             const base = item.score ?? 80;
             currentRatings = item.ratings ? {
                 animacion: item.ratings.animacion ?? base,
@@ -1478,15 +1519,14 @@
                 ritmo: item.ratings.ritmo ?? base,
                 guion: item.ratings.guion ?? base
             } : { animacion: base, bandaSonora: base, personajes: base, ritmo: base, guion: base };
-            currentParts = Array.isArray(item.parts) ? item.parts.map(p => ({ ...p })) : [];
             renderGenreChips();
             renderRadarSliders();
-            renderParts();
 
             entryReview.value = item.review || '';
             const cover = item.cover || '';
             entryCoverUrl.value = cover.startsWith('data:') ? '' : cover;
             coverUrlHint.classList.add('hidden');
+            document.getElementById('duplicateTitleHint')?.classList.add('hidden');
             updateCoverPreview(cover);
 
             modalTitle.textContent = 'Editar obra';
@@ -1521,29 +1561,31 @@
             }
         });
 
-        addPartBtn.addEventListener('click', () => {
-            currentParts.push({ kind: 'Temporada', label: '', status: 'Terminado', score: null });
-            renderParts();
-        });
-
         entryStatus.addEventListener('change', () => {
             renderRadarSliders();
         });
 
-        searchInput.addEventListener('input', render);
-        sortSelect.addEventListener('change', render);
-        statusFilter.addEventListener('change', render);
-        genreFilter.addEventListener('change', render);
-        document.querySelectorAll('.type-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-                activeType = btn.dataset.type;
-                document.querySelectorAll('.type-pill').forEach(p => {
-                    p.className = p.dataset.type === activeType
-                        ? 'type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-gray-950 border-white'
-                        : 'type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600';
-                });
-                render();
-            });
+        document.getElementById('idkToggleBtn')?.addEventListener('click', () => {
+            if (entryStatus.value === 'Pendiente') return;
+            currentIsIdk = !currentIsIdk;
+            renderRadarSliders();
+        });
+
+        function findDuplicateByTitle(title, excludeId) {
+            const normalized = title.trim().toLowerCase().replace(/\s+/g, ' ');
+            if (!normalized) return null;
+            return items.find(i => i.id !== excludeId && (i.title || '').trim().toLowerCase().replace(/\s+/g, ' ') === normalized) || null;
+        }
+
+        const duplicateTitleHint = document.getElementById('duplicateTitleHint');
+        entryTitle.addEventListener('input', () => {
+            const dup = findDuplicateByTitle(entryTitle.value, entryId.value);
+            if (duplicateTitleHint) {
+                duplicateTitleHint.classList.toggle('hidden', !dup);
+                if (dup) {
+                    duplicateTitleHint.textContent = `⚠️ Ya existe "${dup.title}" (${dup.type}) en tu catálogo.`;
+                }
+            }
         });
 
         itemForm.addEventListener('submit', (e) => {
@@ -1551,9 +1593,19 @@
             const title = entryTitle.value.trim();
             if (!title) return;
 
+            const duplicate = findDuplicateByTitle(title, entryId.value);
+            if (duplicate) {
+                showToast(`"${duplicate.title}" ya existe en tu catálogo`);
+                if (duplicateTitleHint) {
+                    duplicateTitleHint.classList.remove('hidden');
+                    duplicateTitleHint.textContent = `⚠️ Ya existe "${duplicate.title}" (${duplicate.type}) en tu catálogo.`;
+                }
+                entryTitle.focus();
+                return;
+            }
+
             const ratingsCopy = { ...currentRatings };
             const avgScore = computeAverageScore(ratingsCopy);
-            const cleanParts = currentParts.filter(p => (p.label || '').trim() !== '' || p.score !== null);
 
             const payload = {
                 id: entryId.value || 'item-' + Date.now(),
@@ -1564,9 +1616,9 @@
                 year: entryYear.value.trim(),
                 status: entryStatus.value,
                 cover: currentCoverData,
+                isIdk: entryStatus.value === 'Pendiente' ? false : currentIsIdk,
                 ratings: ratingsCopy,
                 score: avgScore,
-                parts: cleanParts,
                 review: entryReview.value.trim(),
                 updatedAt: Date.now()
             };
@@ -1679,9 +1731,7 @@
         }
 
         // Inicialización
-        const savedBannerId = localStorage.getItem(BANNER_KEY);
-        const startIdx = BANNER_THEMES.findIndex(t => t.id === savedBannerId);
-        applyBanner(startIdx >= 0 ? startIdx : 0);
+        applyBanner(0);
         updateToggleViewBtn();
         render();
     </script>
