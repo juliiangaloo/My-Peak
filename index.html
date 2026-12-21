@@ -1730,6 +1730,29 @@
             });
         }
 
+        // Eventos de búsqueda y filtros
+        searchInput.addEventListener('input', render);
+        sortSelect.addEventListener('change', render);
+        statusFilter.addEventListener('change', render);
+        genreFilter.addEventListener('change', render);
+
+        document.querySelectorAll('.type-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                activeType = pill.dataset.type || 'Todos';
+                document.querySelectorAll('.type-pill').forEach(p => {
+                    const isActive = p === pill;
+                    p.classList.toggle('bg-white', isActive);
+                    p.classList.toggle('text-gray-950', isActive);
+                    p.classList.toggle('border-white', isActive);
+                    p.classList.toggle('bg-card', !isActive);
+                    p.classList.toggle('text-gray-300', !isActive);
+                    p.classList.toggle('border-borderDark', !isActive);
+                    p.classList.toggle('hover:border-gray-600', !isActive);
+                });
+                render();
+            });
+        });
+
         // Inicialización
         applyBanner(0);
         updateToggleViewBtn();
