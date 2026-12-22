@@ -446,6 +446,38 @@
                 </button>
             </div>
             <div class="p-5 space-y-4">
+                <div class="space-y-2.5 bg-card border border-borderDark rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-amber-300 uppercase tracking-wider">☁️ Nube privada (ID personal)</p>
+                        <span id="cloudStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-gray-300">Solo local</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 leading-snug">
+                        Escribe un código o nombre único para guardar y sincronizar tu catálogo entre tu móvil y portátil sin perder datos.
+                    </p>
+                    <div class="flex gap-2">
+                        <input
+                            id="cloudIdInput"
+                            type="text"
+                            placeholder="Ej. julian-peak"
+                            autocomplete="off"
+                            class="flex-1 bg-[#0f1115] border border-borderDark rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
+                        >
+                        <button
+                            id="connectCloudBtn"
+                            type="button"
+                            class="shrink-0 bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95"
+                        >
+                            Conectar
+                        </button>
+                    </div>
+                    <div id="cloudConnectedActions" class="hidden flex items-center justify-between pt-1">
+                        <span id="cloudActiveLabel" class="text-[11px] text-emerald-300 font-semibold truncate"></span>
+                        <button id="disconnectCloudBtn" type="button" class="text-[11px] font-semibold text-red-400 hover:text-red-300 transition shrink-0 ml-2">
+                            Desconectar
+                        </button>
+                    </div>
+                </div>
+
                 <div class="space-y-2.5">
                     <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Copia de seguridad (JSON)</p>
                     <button id="exportJsonBtn" type="button" class="w-full bg-card hover:bg-cardHover border border-borderDark text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
@@ -550,7 +582,7 @@
         const STORAGE_KEY = 'mi_peak_catalog_v1';
         const BANNER_KEY = 'mi_peak_banner_v1';
         const VIEW_MODE_KEY = 'mi_peak_view_mode_v1';
-
+        const CLOUD_ID_KEY = 'mi_peak_cloud_id_v1';
         const DEFAULT_ITEMS = [
             {
                 id: 'demo-fmab',
@@ -1156,384 +1188,8 @@
             } catch (e) {
                 showToast('Memoria llena: usa una imagen más pequeña');
             }
-        }
-        function getItemGenres(item) {
-            if (Array.isArray(item.genres) && item.genres.length) return item.genres.slice(0, 3);
-            return item.genre ? [item.genre] : [];
-        }
-
-        function computeAverageScore(ratings, type = entryType ? entryType.value : 'Anime') {
-            const keys = getRatingKeys(type);
-            const vals = keys.map(k => {
-                const fallback = k.key === 'bandaSonora' ? 75 : 0;
-                return Math.max(0, Math.min(100, parseInt(ratings[k.key] ?? fallback, 10) || 0));
-            });
-            return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-        }
-
-        function renderGenreChips() {
-            genreCountLabel.textContent = `${selectedGenres.length}/3`;
-            genreChipsContainer.innerHTML = GENRE_LIST.map(g => {
-                const active = selectedGenres.includes(g);
-                return `<button type="button" data-genre="${escapeHTML(g)}" class="genre-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-                    active
-                        ? 'bg-amber-500 text-gray-950 border-amber-400'
-                        : 'bg-card text-gray-300 border-borderDark hover:border-gray-600'
-                }">${escapeHTML(g)}</button>`;
-            }).join('');
-
-            genreChipsContainer.querySelectorAll('.genre-chip').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const g = btn.dataset.genre;
-                    if (selectedGenres.includes(g)) {
-                        selectedGenres = selectedGenres.filter(x => x !== g);
-                    } else if (selectedGenres.length < 3) {
-                        selectedGenres.push(g);
-                    } else {
-                        showToast('Máximo 3 géneros por obra');
-                        return;
-                    }
-                    renderGenreChips();
-                });
-            });
-        }
-
-        function renderRadarSVG() {
-            const activeKeys = getRatingKeys();
-            const cx = 120, cy = 112, maxR = 72;
-            const n = activeKeys.length;
-            const angleAt = i => (-Math.PI / 2) + (i * 2 * Math.PI / n);
-            const pt = (i, ratio) => {
-                const a = angleAt(i);
-                return [cx + Math.cos(a) * maxR * ratio, cy + Math.sin(a) * maxR * ratio];
-            };
-
-            let grid = '';
-            [0.25, 0.5, 0.75, 1].forEach(lvl => {
-                const pts = activeKeys.map((_, i) => pt(i, lvl).map(v => v.toFixed(1)).join(',')).join(' ');
-                grid += `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
-            });
-
-            let axes = '';
-            let labels = '';
-            activeKeys.forEach((k, i) => {
-                const [x, y] = pt(i, 1);
-                axes += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
-                const [lx, ly] = pt(i, 1.24);
-                labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#cbd5e1" font-size="9.5" font-weight="600">${k.label}</text>`;
-            });
-
-            const valPts = activeKeys.map((k, i) => pt(i, (currentRatings[k.key] || 0) / 100).map(v => v.toFixed(1)).join(',')).join(' ');
-            const avg = computeAverageScore(currentRatings);
-            let strokeColor = '#34d399', fillColor = 'rgba(52,211,153,0.28)'; // Puro poison
-            if (avg >= 80) {
-                strokeColor = '#fbbf24'; fillColor = 'rgba(251,191,36,0.28)'; // Peak absoluto
-            } else if (avg >= 60) {
-                strokeColor = '#fb923c'; fillColor = 'rgba(251,146,60,0.28)'; // Buena
-            } else if (avg >= 40) {
-                strokeColor = '#cbd5e1'; fillColor = 'rgba(203,213,225,0.24)'; // Mid
-            } else if (avg >= 20) {
-                strokeColor = '#fb7185'; fillColor = 'rgba(251,113,133,0.26)'; // Malilla
-            }
-
-            let dots = '';
-            activeKeys.forEach((k, i) => {
-                const [dx, dy] = pt(i, (currentRatings[k.key] || 0) / 100);
-                dots += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.5" fill="${strokeColor}" stroke="#0b0d12" stroke-width="1.2"/>`;
-            });
-
-            radarChart.innerHTML = `${grid}${axes}<polygon points="${valPts}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2"/>${dots}${labels}`;
-        }
-
-        function updateScoreHeaderUI() {
-            const isPending = entryStatus.value === 'Pendiente';
-            const isLocked = isPending || currentIsIdk;
-            const radarSection = document.getElementById('radarSection');
-            const radarPendingHint = document.getElementById('radarPendingHint');
-            const radarIdkHint = document.getElementById('radarIdkHint');
-            const radarControlsWrap = document.getElementById('radarControlsWrap');
-
-            if (radarSection && radarPendingHint && radarControlsWrap) {
-                radarSection.classList.toggle('opacity-55', isPending);
-                radarPendingHint.classList.toggle('hidden', !isPending);
-                if (radarIdkHint) radarIdkHint.classList.toggle('hidden', isPending || !currentIsIdk);
-                radarControlsWrap.classList.toggle('pointer-events-none', isLocked);
-                radarControlsWrap.classList.toggle('grayscale', isLocked);
-                radarControlsWrap.classList.toggle('opacity-50', !isPending && currentIsIdk);
-            }
-
-            scoreBadge.disabled = isPending;
-
-            if (isPending) {
-                radarTotalText.innerHTML = `Media global: <strong class="text-gray-400">Sin valorar</strong>`;
-                scoreBadge.innerHTML = `⏳ Pendiente`;
-                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border bg-gray-500/15 text-gray-300 border-gray-500/30 opacity-60 cursor-not-allowed`;
-                renderRadarSVG();
-                return;
-            }
-
-            if (currentIsIdk) {
-                radarTotalText.innerHTML = `Media global: <strong class="text-white">IDK</strong>`;
-                scoreBadge.innerHTML = `🤷 IDK`;
-                scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-full border border-white bg-white text-gray-950 cursor-pointer transition active:scale-95`;
-                renderRadarSVG();
-                return;
-            }
-
-            const avg = computeAverageScore(currentRatings);
-            const meta = getScoreMeta(avg);
-            radarTotalText.innerHTML = `Media global: <strong class="text-white">${avg}%</strong>`;
-            scoreBadge.innerHTML = `${renderScoreIcon(meta, 'w-4 h-4')} ${meta.label}`;
-            scoreBadge.className = `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer transition active:scale-95 ${meta.badgeClass}`;
-            renderRadarSVG();
-        }
-
-        // Manejador seguro cuando falla una imagen de portada
-        function handleCoverError(imgEl, icon) {
-            const fallback = document.createElement('div');
-            fallback.className = 'w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl shrink-0 border border-borderDark bg-[#0f1115] flex items-center justify-center text-2xl';
-            fallback.textContent = icon || '🖼️';
-            imgEl.replaceWith(fallback);
-        }
-
-        // --- Render principal ---
-        function render() {
-            const query = searchInput.value.trim().toLowerCase();
-            const statusVal = statusFilter.value;
-            const genreVal = genreFilter.value;
-            const sortVal = sortSelect.value;
-
-            let filtered = items.filter(item => {
-                const itemGenres = getItemGenres(item);
-                const matchType = activeType === 'Todos' || item.type === activeType;
-                const matchStatus = statusVal === 'Todos' || item.status === statusVal;
-                const matchGenre = genreVal === 'Todos' || itemGenres.includes(genreVal);
-                const matchPin = (sortVal === 'only-masterpiece' && item.meritBadge === 'masterpiece')
-                    || (sortVal === 'only-trash' && item.meritBadge === 'trash')
-                    || (sortVal !== 'only-masterpiece' && sortVal !== 'only-trash');
-                const matchQuery = !query
-                    || item.title.toLowerCase().includes(query)
-                    || itemGenres.some(g => g.toLowerCase().includes(query))
-                    || (item.review && item.review.toLowerCase().includes(query));
-                return matchType && matchStatus && matchGenre && matchPin && matchQuery;
-            });
-
-            filtered.sort((a, b) => {
-                if (sortVal === 'score-desc' || sortVal === 'only-masterpiece' || sortVal === 'only-trash') return b.score - a.score;
-                if (sortVal === 'score-asc') return a.score - b.score;
-                if (sortVal === 'title-asc') return a.title.localeCompare(b.title);
-                return (b.updatedAt || 0) - (a.updatedAt || 0);
-            });
-
-            itemCounter.textContent = `${items.length} ${items.length === 1 ? 'obra' : 'obras'} en tu catálogo`;
-
-            if (filtered.length === 0) {
-                itemsGrid.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            emptyState.classList.remove('flex');
-
-            if (viewMode === 'list') {
-                itemsGrid.className = 'flex flex-col gap-3.5 mt-4';
-                itemsGrid.innerHTML = filtered.map(item => {
-                    const meta = getScoreMeta(item.score);
-                    const isPending = item.status === 'Pendiente';
-                    const isIdk = !isPending && Boolean(item.isIdk);
-                    const rightContent = isPending
-                        ? `<div class="shrink-0 pending-stamp inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full">
-                               <span class="text-sm leading-none">⏳</span>
-                               <span class="text-slate-300 text-[10px] font-bold uppercase tracking-wider">Pendiente</span>
-                           </div>`
-                        : isIdk
-                            ? `<div class="shrink-0 inline-flex items-center justify-center px-3 py-1 rounded-full bg-white text-gray-950 text-[11px] font-extrabold tracking-wider shadow-sm">
-                                   IDK
-                               </div>`
-                            : `<div class="shrink-0 flex items-center gap-1.5">
-                                   <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
-                                   <span class="text-sm sm:text-base font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
-                               </div>`;
-                    return `
-                    <article
-                        data-id="${escapeHTML(item.id)}"
-                        class="item-card relative group cursor-pointer bg-card/90 hover:bg-cardHover backdrop-blur-sm border border-borderDark hover:border-gray-600 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 transition-all duration-200 active:scale-[0.99] shadow-sm shadow-black/20"
-                    >
-                        ${renderMeritPin(item.meritBadge)}
-                        <h3 class="text-sm sm:text-base font-semibold text-white truncate group-hover:text-amber-300 transition">
-                            ${escapeHTML(item.title)}
-                        </h3>
-                        ${rightContent}
-                    </article>
-                    `;
-                }).join('');
-            } else {
-                itemsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4';
-                itemsGrid.innerHTML = filtered.map(item => {
-                    const meta = getScoreMeta(item.score);
-                    const isPending = item.status === 'Pendiente';
-                    const isIdk = !isPending && Boolean(item.isIdk);
-                    const icon = getTypeIcon(item.type);
-                    const itemGenres = getItemGenres(item);
-                    const coverHtml = item.cover
-                        ? `<img src="${escapeHTML(item.cover)}" alt="${escapeHTML(item.title)}" data-fallback-icon="${escapeHTML(icon)}" title="Pulsa para ampliar" class="cover-img w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl object-cover shrink-0 border border-borderDark bg-[#0f1115] cursor-zoom-in hover:brightness-110 transition">`
-                        : `<div class="w-16 h-24 sm:w-[72px] sm:h-[104px] rounded-xl shrink-0 border border-borderDark bg-[#0f1115] flex items-center justify-center text-2xl">${icon}</div>`;
-
-                    const scoreBlock = isPending
-                        ? `<div class="shrink-0 flex flex-col items-end">
-                               <span class="pending-stamp inline-flex items-center gap-1 px-2.5 py-1 rounded-xl">
-                                   <span class="text-base leading-none">⏳</span>
-                                   <span class="text-slate-300 text-[9px] font-bold uppercase tracking-wider">Pendiente</span>
-                               </span>
-                           </div>`
-                        : isIdk
-                            ? `<div class="shrink-0 flex flex-col items-end">
-                                   <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white text-gray-950 text-xs font-extrabold tracking-wider shadow-sm">
-                                       IDK
-                                   </span>
-                               </div>`
-                            : `<div class="shrink-0 flex flex-col items-end">
-                                   <div class="flex items-center gap-1">
-                                       <span class="text-base leading-none flex items-center">${renderScoreIcon(meta, 'w-5 h-5')}</span>
-                                       <span class="text-lg font-extrabold tracking-tight ${meta.textClass}">${item.score}%</span>
-                                   </div>
-                                   <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 mt-0.5 rounded-full border ${meta.badgeClass}">
-                                       ${meta.label}
-                                   </span>
-                               </div>`;
-
-                    const bottomBar = (isPending || isIdk)
-                        ? `<div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"></div>`
-                        : `<div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                               <div class="h-full ${meta.barClass} rounded-full transition-all duration-300" style="width: ${Math.max(0, Math.min(100, item.score))}%"></div>
-                           </div>`;
-
-                    return `
-                    <article
-                        data-id="${escapeHTML(item.id)}"
-                        class="item-card relative group cursor-pointer bg-card/90 hover:bg-cardHover backdrop-blur-sm border border-borderDark hover:border-gray-600 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all duration-200 active:scale-[0.99] shadow-lg shadow-black/25"
-                    >
-                        ${renderMeritPin(item.meritBadge)}
-                        <div class="flex gap-3.5">
-                            ${coverHtml}
-                            <div class="flex-1 min-w-0 space-y-2">
-                                <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                                    <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-gray-300 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">
-                                        ${icon} ${escapeHTML(item.type)}${itemGenres.length ? ` · ${escapeHTML(itemGenres.join(' / '))}` : ''}${item.year ? ` · ${escapeHTML(item.year)}` : ''}
-                                    </span>
-                                    <span class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getStatusStyle(item.status)}">
-                                        ${escapeHTML(item.status)}
-                                    </span>
-                                </div>
-
-                                <div class="flex items-start justify-between gap-2">
-                                    <h3 class="text-sm sm:text-base font-bold text-white leading-snug group-hover:text-amber-200 transition line-clamp-2">
-                                        ${escapeHTML(item.title)}
-                                    </h3>
-                                    ${scoreBlock}
-                                </div>
-
-                                ${isIdk ? '' : `
-                                <p class="text-xs text-gray-400 leading-relaxed line-clamp-2">
-                                    ${item.review ? escapeHTML(item.review) : '<span class="italic text-gray-500">Sin notas todavía. Pulsa para añadir tu reseña.</span>'}
-                                </p>
-                                `}
-                            </div>
-                        </div>
-
-                        ${bottomBar}
-                    </article>
-                    `;
-                }).join('');
-            }
-
-            itemsGrid.querySelectorAll('.item-card').forEach(card => {
-                card.addEventListener('click', () => {
-                    if (activeBadgeToPin) {
-                        toggleMeritBadgeOnItem(card.dataset.id, activeBadgeToPin);
-                        setActiveBadgeToPin(null);
-                        return;
-                    }
-                    openEditModal(card.dataset.id);
-                });
-
-                card.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'copy';
-                    card.classList.add('ring-2', 'ring-amber-400/80', 'scale-[1.01]');
-                });
-
-                card.addEventListener('dragleave', () => {
-                    card.classList.remove('ring-2', 'ring-amber-400/80', 'scale-[1.01]');
-                });
-
-                card.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    card.classList.remove('ring-2', 'ring-amber-400/80', 'scale-[1.01]');
-                    const badgeId = e.dataTransfer.getData('text/plain');
-                    if (badgeId && MERIT_BADGES[badgeId]) {
-                        toggleMeritBadgeOnItem(card.dataset.id, badgeId);
-                    }
-                });
-            });
-
-            itemsGrid.querySelectorAll('img.cover-img').forEach(img => {
-                img.addEventListener('error', () => {
-                    handleCoverError(img, img.dataset.fallbackIcon);
-                }, { once: true });
-
-                img.addEventListener('click', (e) => {
-                    if (activeBadgeToPin) return;
-                    e.stopPropagation();
-                    openCoverLightbox(img.src, img.alt);
-                });
-            });
-        }
-
-        // --- Lightbox de portada ampliada ---
-        const coverLightbox = document.getElementById('coverLightbox');
-        const coverLightboxImg = document.getElementById('coverLightboxImg');
-
-        function openCoverLightbox(src, alt) {
-            if (!coverLightbox || !coverLightboxImg || !src) return;
-            coverLightboxImg.src = src;
-            coverLightboxImg.alt = alt || 'Portada ampliada';
-            coverLightbox.classList.remove('hidden');
-            coverLightbox.classList.add('flex');
-        }
-
-        function closeCoverLightboxFn() {
-            if (!coverLightbox) return;
-            coverLightbox.classList.add('hidden');
-            coverLightbox.classList.remove('flex');
-            coverLightboxImg.src = '';
-        }
-
-        if (coverLightbox) {
-            coverLightbox.addEventListener('click', closeCoverLightboxFn);
-        }
-        document.getElementById('closeCoverLightbox')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            closeCoverLightboxFn();
-        });
-
-        // --- Portada: vista previa y limpieza ---
-        let currentCoverData = '';
-
-        function updateCoverPreview(src) {
-            currentCoverData = src || '';
-            const box = document.getElementById('coverPreviewBox');
-            const clearBtn = document.getElementById('clearCoverBtn');
-            if (!box || !clearBtn) return;
-
-            if (currentCoverData) {
-                box.innerHTML = `<img src="${escapeHTML(currentCoverData)}" alt="Vista previa" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='🖼️'">`;
-                clearBtn.classList.remove('hidden');
-            } else {
-                box.innerHTML = '🖼️';
-                clearBtn.classList.add('hidden');
+            if (typeof window.syncCatalogToCloud === 'function') {
+                window.syncCatalogToCloud(items);
             }
         }
 
@@ -1855,10 +1511,492 @@
             });
         });
 
+        let currentCoverData = '';
+
+        function getItemGenres(item) {
+            if (Array.isArray(item.genres) && item.genres.length > 0) return item.genres;
+            return item.genre ? [item.genre] : [];
+        }
+
+        function computeAverageScore(ratingsObj = currentRatings, type = entryType ? entryType.value : 'Anime') {
+            const keys = getRatingKeys(type);
+            if (!keys.length) return 0;
+            const total = keys.reduce((acc, k) => acc + (Number(ratingsObj?.[k.key]) || 0), 0);
+            return Math.round(total / keys.length);
+        }
+
+        function renderGenreChips() {
+            if (!genreChipsContainer) return;
+            genreCountLabel.textContent = `${selectedGenres.length}/3`;
+            genreChipsContainer.innerHTML = GENRE_LIST.map(g => {
+                const active = selectedGenres.includes(g);
+                return `
+                    <button type="button" data-genre="${escapeHTML(g)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition active:scale-95 ${active ? 'bg-amber-500 text-gray-950 border-amber-400' : 'bg-card text-gray-300 border-borderDark hover:border-gray-500'}">
+                        ${escapeHTML(g)}
+                    </button>
+                `;
+            }).join('');
+
+            genreChipsContainer.querySelectorAll('button[data-genre]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const g = btn.dataset.genre;
+                    if (selectedGenres.includes(g)) {
+                        selectedGenres = selectedGenres.filter(x => x !== g);
+                    } else {
+                        if (selectedGenres.length >= 3) {
+                            showToast('Máximo 3 géneros');
+                            return;
+                        }
+                        selectedGenres.push(g);
+                    }
+                    renderGenreChips();
+                });
+            });
+        }
+
+        function updateCoverPreview(src) {
+            currentCoverData = src || '';
+            const box = document.getElementById('coverPreviewBox');
+            const clearBtn = document.getElementById('clearCoverBtn');
+            if (!box) return;
+            if (currentCoverData) {
+                box.innerHTML = `<img src="${escapeHTML(currentCoverData)}" alt="Portada" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='🖼️'">`;
+                if (clearBtn) clearBtn.classList.remove('hidden');
+            } else {
+                box.innerHTML = '🖼️';
+                if (clearBtn) clearBtn.classList.add('hidden');
+            }
+        }
+
+        function renderRadarSVG() {
+            if (!radarChart) return;
+            const keys = getRatingKeys();
+            const n = keys.length;
+            const cx = 120, cy = 110, rMax = 72;
+            const angleStep = (Math.PI * 2) / n;
+
+            const pt = (i, ratio) => {
+                const a = -Math.PI / 2 + i * angleStep;
+                return [cx + Math.cos(a) * rMax * ratio, cy + Math.sin(a) * rMax * ratio];
+            };
+
+            const gridLevels = [0.25, 0.5, 0.75, 1];
+            const gridPolys = gridLevels.map(lvl => {
+                const pts = keys.map((_, i) => pt(i, lvl).join(',')).join(' ');
+                return `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />`;
+            }).join('');
+
+            const axesLines = keys.map((_, i) => {
+                const [x, y] = pt(i, 1);
+                return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.15)" stroke-width="1" />`;
+            }).join('');
+
+            const dataPts = keys.map((k, i) => {
+                const val = Math.max(0, Math.min(100, Number(currentRatings[k.key]) || 0)) / 100;
+                return pt(i, val).join(',');
+            }).join(' ');
+
+            const labels = keys.map((k, i) => {
+                const [x, y] = pt(i, 1.24);
+                return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="#d1d5db" font-size="10" font-weight="600">${escapeHTML(k.label)}</text>`;
+            }).join('');
+
+            radarChart.innerHTML = `
+                ${gridPolys}
+                ${axesLines}
+                <polygon points="${dataPts}" fill="rgba(245, 158, 11, 0.28)" stroke="#f59e0b" stroke-width="2" />
+                ${labels}
+            `;
+        }
+
+        function updateScoreHeaderUI() {
+            const isPending = entryStatus.value === 'Pendiente';
+            const pendingHint = document.getElementById('radarPendingHint');
+            const idkHint = document.getElementById('radarIdkHint');
+            const controlsWrap = document.getElementById('radarControlsWrap');
+
+            if (pendingHint) pendingHint.classList.toggle('hidden', !isPending);
+            if (idkHint) idkHint.classList.toggle('hidden', isPending || !currentIsIdk);
+            if (controlsWrap) controlsWrap.classList.toggle('opacity-40', isPending || currentIsIdk);
+
+            if (isPending) {
+                radarTotalText.innerHTML = 'Media global: <strong class="text-gray-400">—</strong>';
+                scoreBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full border bg-gray-500/15 text-gray-300 border-gray-500/30';
+                scoreBadge.textContent = '🕒 Pendiente';
+                renderRadarSVG();
+                return;
+            }
+
+            if (currentIsIdk) {
+                radarTotalText.innerHTML = 'Media global: <strong class="text-white">IDK</strong>';
+                scoreBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full border bg-white/15 text-white border-white/30 cursor-pointer transition active:scale-95';
+                scoreBadge.textContent = '🤷 IDK';
+                renderRadarSVG();
+                return;
+            }
+
+            const avg = computeAverageScore(currentRatings, entryType.value);
+            const meta = getScoreMeta(avg);
+            radarTotalText.innerHTML = `Media global: <strong class="text-white">${avg}%</strong>`;
+            scoreBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer transition active:scale-95 inline-flex items-center gap-1.5 ${meta.badgeClass}`;
+            scoreBadge.innerHTML = `${renderScoreIcon(meta, 'w-4 h-4')}<span>${escapeHTML(meta.label)}</span>`;
+            renderRadarSVG();
+        }
+
+        function getFilteredItems() {
+            const q = (searchInput?.value || '').trim().toLowerCase();
+            const statusVal = statusFilter?.value || 'Todos';
+            const genreVal = genreFilter?.value || 'Todos';
+            const sortVal = sortSelect?.value || 'score-desc';
+
+            let list = items.filter(item => {
+                if (activeType !== 'Todos' && item.type !== activeType) return false;
+                if (statusVal !== 'Todos' && item.status !== statusVal) return false;
+                if (genreVal !== 'Todos' && !getItemGenres(item).includes(genreVal)) return false;
+                if (sortVal === 'only-masterpiece' && item.meritBadge !== 'masterpiece') return false;
+                if (sortVal === 'only-trash' && item.meritBadge !== 'trash') return false;
+                if (q) {
+                    const hay = `${item.title || ''} ${item.type || ''} ${getItemGenres(item).join(' ')} ${item.review || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            list.sort((a, b) => {
+                if (sortVal === 'score-asc') return (a.score ?? 0) - (b.score ?? 0);
+                if (sortVal === 'recent') return (b.updatedAt || 0) - (a.updatedAt || 0);
+                if (sortVal === 'title-asc') return (a.title || '').localeCompare(b.title || '');
+                return (b.score ?? 0) - (a.score ?? 0);
+            });
+
+            return list;
+        }
+
+        function render() {
+            const filtered = getFilteredItems();
+            if (itemCounter) {
+                itemCounter.textContent = `${items.length} ${items.length === 1 ? 'obra' : 'obras'} en tu catálogo`;
+            }
+
+            if (!itemsGrid || !emptyState) return;
+
+            if (filtered.length === 0) {
+                itemsGrid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            itemsGrid.className = viewMode === 'list'
+                ? 'flex flex-col gap-2.5 mt-3'
+                : 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3';
+
+            itemsGrid.innerHTML = filtered.map(item => {
+                const isPending = item.status === 'Pendiente';
+                const isIdk = Boolean(item.isIdk) && !isPending;
+                const score = item.score ?? 0;
+                const meta = getScoreMeta(score);
+                const genres = getItemGenres(item);
+                const pinHTML = renderMeritPin(item.meritBadge);
+
+                const coverHTML = item.cover
+                    ? `<img src="${escapeHTML(item.cover)}" alt="${escapeHTML(item.title)}" data-cover-zoom="${escapeHTML(item.cover)}" class="w-16 h-24 sm:w-20 sm:h-28 rounded-xl object-cover border border-borderDark shrink-0 cursor-zoom-in" onerror="this.outerHTML='<div class=&quot;w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-[#0f1115] border border-borderDark flex items-center justify-center text-2xl shrink-0&quot;>${getTypeIcon(item.type)}</div>'">`
+                    : `<div class="w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-[#0f1115] border border-borderDark flex items-center justify-center text-2xl shrink-0">${getTypeIcon(item.type)}</div>`;
+
+                if (viewMode === 'list') {
+                    return `
+                        <article data-id="${escapeHTML(item.id)}" class="catalog-card relative bg-card hover:bg-cardHover border border-borderDark rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer transition active:scale-[0.99]">
+                            ${pinHTML}
+                            <div class="min-w-0 flex items-center gap-2.5">
+                                <span class="text-base shrink-0">${getTypeIcon(item.type)}</span>
+                                <h3 class="text-sm font-bold text-white truncate">${escapeHTML(item.title)}</h3>
+                            </div>
+                            <div class="shrink-0 flex items-center gap-2">
+                                ${isIdk
+                                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white border border-white/25">IDK</span>`
+                                    : (isPending
+                                        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-500/15 text-gray-300 border border-gray-500/25">Pendiente</span>`
+                                        : `<span class="text-xs font-extrabold ${meta.textClass}">${score}%</span>`
+                                    )
+                                }
+                            </div>
+                        </article>
+                    `;
+                }
+
+                if (isIdk) {
+                    return `
+                        <article data-id="${escapeHTML(item.id)}" class="catalog-card relative bg-card hover:bg-cardHover border border-borderDark rounded-2xl p-3.5 flex gap-3 cursor-pointer transition active:scale-[0.99]">
+                            ${pinHTML}
+                            ${coverHTML}
+                            <div class="flex-1 min-w-0 flex flex-col justify-center gap-2">
+                                <span class="w-fit text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25">IDK</span>
+                                <h3 class="text-sm sm:text-base font-bold text-white leading-snug line-clamp-2">${escapeHTML(item.title)}</h3>
+                            </div>
+                        </article>
+                    `;
+                }
+
+                return `
+                    <article data-id="${escapeHTML(item.id)}" class="catalog-card relative bg-card hover:bg-cardHover border border-borderDark rounded-2xl p-3.5 flex gap-3 cursor-pointer transition active:scale-[0.99] ${isPending ? 'pending-stamp' : ''}">
+                        ${pinHTML}
+                        ${coverHTML}
+                        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${escapeHTML(item.title)}</h3>
+                                    ${isPending
+                                        ? `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border border-gray-500/30 bg-gray-500/10 text-gray-300">Pendiente</span>`
+                                        : `<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${meta.badgeClass}">${renderScoreIcon(meta, 'w-3.5 h-3.5')}<span>${score}%</span></span>`
+                                    }
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] font-semibold">
+                                    <span class="px-2 py-0.5 rounded-full bg-white/5 text-gray-300 border border-white/10">${getTypeIcon(item.type)} ${escapeHTML(item.type)}</span>
+                                    ${item.year ? `<span class="text-gray-400">${escapeHTML(item.year)}</span>` : ''}
+                                    <span class="px-2 py-0.5 rounded-full border ${getStatusStyle(item.status)}">${escapeHTML(item.status)}</span>
+                                </div>
+                                ${genres.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${genres.map(g => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-gray-400">${escapeHTML(g)}</span>`).join('')}</div>` : ''}
+                            </div>
+                            ${item.review ? `<p class="text-[11px] text-gray-400 line-clamp-2 leading-snug">${escapeHTML(item.review)}</p>` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            itemsGrid.querySelectorAll('.catalog-card').forEach(card => {
+                const id = card.dataset.id;
+                card.addEventListener('click', (e) => {
+                    const zoomEl = e.target.closest('[data-cover-zoom]');
+                    if (zoomEl) {
+                        e.stopPropagation();
+                        const lb = document.getElementById('coverLightbox');
+                        const lbImg = document.getElementById('coverLightboxImg');
+                        if (lb && lbImg) {
+                            lbImg.src = zoomEl.dataset.coverZoom;
+                            lb.classList.remove('hidden');
+                            lb.classList.add('flex');
+                        }
+                        return;
+                    }
+                    if (activeBadgeToPin) {
+                        toggleMeritBadgeOnItem(id, activeBadgeToPin);
+                        setActiveBadgeToPin(null);
+                        return;
+                    }
+                    openEditModal(id);
+                });
+
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('ring-2', 'ring-amber-400');
+                });
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('ring-2', 'ring-amber-400');
+                });
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('ring-2', 'ring-amber-400');
+                    const badgeId = e.dataTransfer.getData('text/plain');
+                    if (badgeId) toggleMeritBadgeOnItem(id, badgeId);
+                });
+            });
+        }
+
+        const coverLightbox = document.getElementById('coverLightbox');
+        const closeCoverLightbox = document.getElementById('closeCoverLightbox');
+        if (coverLightbox) {
+            coverLightbox.addEventListener('click', () => {
+                coverLightbox.classList.add('hidden');
+                coverLightbox.classList.remove('flex');
+            });
+        }
+        if (closeCoverLightbox) {
+            closeCoverLightbox.addEventListener('click', (e) => {
+                e.stopPropagation();
+                coverLightbox.classList.add('hidden');
+                coverLightbox.classList.remove('flex');
+            });
+        }
+
         // Inicialización
         applyBanner(0);
         updateToggleViewBtn();
         render();
+    </script>
+
+    <!-- Sincronización privada en la nube (Firebase Firestore con ID personal) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const cloudIdInput = document.getElementById('cloudIdInput');
+        const connectCloudBtn = document.getElementById('connectCloudBtn');
+        const disconnectCloudBtn = document.getElementById('disconnectCloudBtn');
+        const cloudStatusBadge = document.getElementById('cloudStatusBadge');
+        const cloudConnectedActions = document.getElementById('cloudConnectedActions');
+        const cloudActiveLabel = document.getElementById('cloudActiveLabel');
+
+        let db = null;
+        let auth = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let currentCloudId = (localStorage.getItem(CLOUD_ID_KEY) || '').trim();
+        let unsubscribeCloud = null;
+        let currentUser = null;
+        let isApplyingRemote = false;
+
+        function normalizeCloudId(raw) {
+            return String(raw || '')
+                .trim()
+                .toLowerCase()
+                .replace(/[^a-z0-9_-]/g, '');
+        }
+
+        function updateCloudUI(status, activeId = '') {
+            if (!cloudStatusBadge || !cloudConnectedActions || !cloudActiveLabel) return;
+            if (status === 'connected') {
+                cloudStatusBadge.textContent = 'Sincronizado';
+                cloudStatusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                cloudConnectedActions.classList.remove('hidden');
+                cloudActiveLabel.textContent = `ID activo: ${activeId}`;
+                if (cloudIdInput) cloudIdInput.value = activeId;
+            } else if (status === 'connecting') {
+                cloudStatusBadge.textContent = 'Conectando...';
+                cloudStatusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+            } else {
+                cloudStatusBadge.textContent = 'Solo local';
+                cloudStatusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-gray-300';
+                cloudConnectedActions.classList.add('hidden');
+                cloudActiveLabel.textContent = '';
+            }
+        }
+
+        function getCatalogDocRef(profileId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', `catalog_${profileId}`);
+        }
+
+        async function initCloud() {
+            if (typeof __firebase_config === 'undefined') {
+                updateCloudUI('local');
+                return;
+            }
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (currentCloudId) {
+                    await connectToCloudId(currentCloudId, true);
+                }
+            } catch (err) {
+                updateCloudUI('local');
+            }
+        }
+
+        async function connectToCloudId(rawId, silent = false) {
+            const cleanId = normalizeCloudId(rawId);
+            if (!cleanId || cleanId.length < 3) {
+                if (!silent) showToast('Usa un ID de al menos 3 letras o números');
+                return;
+            }
+            if (!db || !currentUser) {
+                if (!silent) showToast('Nube no disponible en este entorno');
+                return;
+            }
+
+            if (unsubscribeCloud) {
+                unsubscribeCloud();
+                unsubscribeCloud = null;
+            }
+
+            currentCloudId = cleanId;
+            localStorage.setItem(CLOUD_ID_KEY, cleanId);
+            updateCloudUI('connecting');
+
+            const docRef = getCatalogDocRef(cleanId);
+
+            try {
+                const snap = await getDoc(docRef);
+                if (!snap.exists()) {
+                    // Si es un ID nuevo, subimos lo que ya tenía en el dispositivo
+                    await setDoc(docRef, {
+                        items: Array.isArray(items) ? items : [],
+                        updatedAt: Date.now()
+                    });
+                    if (!silent) showToast(`ID "${cleanId}" creado y sincronizado`);
+                } else {
+                    const data = snap.data();
+                    if (Array.isArray(data?.items)) {
+                        isApplyingRemote = true;
+                        items = data.items;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                        render();
+                        isApplyingRemote = false;
+                    }
+                    if (!silent) showToast(`Conectado a "${cleanId}"`);
+                }
+
+                updateCloudUI('connected', cleanId);
+
+                unsubscribeCloud = onSnapshot(docRef, (liveSnap) => {
+                    if (!liveSnap.exists()) return;
+                    const data = liveSnap.data();
+                    if (Array.isArray(data?.items)) {
+                        isApplyingRemote = true;
+                        items = data.items;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                        render();
+                        isApplyingRemote = false;
+                    }
+                }, () => {
+                    updateCloudUI('local');
+                });
+            } catch (err) {
+                updateCloudUI('local');
+                if (!silent) showToast('No se pudo conectar a la nube');
+            }
+        }
+
+        window.syncCatalogToCloud = async function (catalogItems) {
+            if (!db || !currentUser || !currentCloudId || isApplyingRemote) return;
+            try {
+                await setDoc(getCatalogDocRef(currentCloudId), {
+                    items: Array.isArray(catalogItems) ? catalogItems : [],
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                // Error silencioso: los datos siguen guardados en local
+            }
+        };
+
+        connectCloudBtn?.addEventListener('click', () => {
+            connectToCloudId(cloudIdInput?.value || '');
+        });
+
+        disconnectCloudBtn?.addEventListener('click', () => {
+            if (unsubscribeCloud) {
+                unsubscribeCloud();
+                unsubscribeCloud = null;
+            }
+            currentCloudId = '';
+            localStorage.removeItem(CLOUD_ID_KEY);
+            updateCloudUI('local');
+            showToast('Desconectado de la nube');
+        });
+
+        initCloud();
     </script>
 </body>
 </html>
