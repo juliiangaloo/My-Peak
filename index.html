@@ -649,6 +649,53 @@
         const radarTotalText = document.getElementById('radarTotalText');
         const scoreBadge = document.getElementById('scoreBadge');
 
+        // Referencias adicionales del DOM
+        const itemsGrid = document.getElementById('itemsGrid');
+        const emptyState = document.getElementById('emptyState');
+        const itemCounter = document.getElementById('itemCounter');
+        const searchInput = document.getElementById('searchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const statusFilter = document.getElementById('statusFilter');
+        const genreFilter = document.getElementById('genreFilter');
+        const heroBanner = document.getElementById('heroBanner');
+        const bannerCanvas = document.getElementById('bannerCanvas');
+        const toastEl = document.getElementById('toast');
+        const pinsDrawer = document.getElementById('pinsDrawer');
+        const togglePinsDrawerBtn = document.getElementById('togglePinsDrawerBtn');
+        const clearBadgeModeBtn = document.getElementById('clearBadgeModeBtn');
+        const badgeHint = document.getElementById('badgeHint');
+
+        // Constantes de pines de mérito
+        const MERIT_BADGES = {
+            masterpiece: { label: 'Obra Maestra', icon: '🏆' },
+            trash: { label: 'Bazofia Infame', icon: '🗑️' },
+            remove: { label: 'Quitar pin', icon: '❌' }
+        };
+
+        // Estado global de la aplicación
+        let items = loadItems();
+        let viewMode = localStorage.getItem(VIEW_MODE_KEY) || 'grid';
+        let activeType = 'Todos';
+        let currentBannerIdx = 0;
+        let currentIsIdk = false;
+        let activeBadgeToPin = null;
+        let pinsDrawerOpen = false;
+
+        function setActiveBadgeToPin(badgeId) {
+            activeBadgeToPin = badgeId || null;
+            if (clearBadgeModeBtn) clearBadgeModeBtn.classList.toggle('hidden', !activeBadgeToPin);
+            if (badgeHint) {
+                badgeHint.textContent = activeBadgeToPin && MERIT_BADGES[activeBadgeToPin]
+                    ? `Toca una obra: ${MERIT_BADGES[activeBadgeToPin].icon}`
+                    : 'Arrastra sobre una burbuja';
+            }
+            document.querySelectorAll('.merit-badge-item').forEach(el => {
+                const isSelected = el.dataset.badge === activeBadgeToPin;
+                el.classList.toggle('ring-2', isSelected);
+                el.classList.toggle('ring-amber-400', isSelected);
+            });
+        }
+
         let selectedGenres = [];
         let currentRatings = { animacion: 85, personajes: 85, ritmo: 85, guion: 85, bandaSonora: 75 };
 
@@ -801,50 +848,10 @@
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const timeoutPromise = new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error('timeout')), 8000)
-                );
-                const snap = await Promise.race([getDoc(docRef), timeoutPromise]);
-                if (!snap.exists()) {
-                    // Si es un ID nuevo, subimos lo que ya tenía en el dispositivo
-                    await setDoc(docRef, {
-                        items: Array.isArray(items) ? items : [],
-                        updatedAt: Date.now()
-                    });
-                    if (!silent) showToast(`ID "${cleanId}" creado y sincronizado`);
-                } else {
-                    const data = snap.data();
-                    if (Array.isArray(data?.items)) {
-                        isApplyingRemote = true;
-                        items = data.items;
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-                        render();
-                        isApplyingRemote = false;
-                    }
-                    if (!silent) showToast(`Conectado a "${cleanId}"`);
-                }
-
-                updateCloudUI('connected', cleanId);
-
-                unsubscribeCloud = onSnapshot(docRef, (liveSnap) => {
-                    if (!liveSnap.exists()) return;
-                    const data = liveSnap.data();
-                    if (Array.isArray(data?.items)) {
-                        isApplyingRemote = true;
-                        items = data.items;
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-                        render();
-                        isApplyingRemote = false;
-                    }
-                }, (snapErr) => {
-                    console.error('Error onSnapshot:', snapErr);
-                    updateCloudUI('local');
-                });
-            } catch (err) {
-                console.error('Error connectToCloudId:', err);
-                updateCloudUI('local');
-                const code = err?.code || err?.message || 'desconocido';
-                if (!silent) showToast(`Error nube: ${code}`);
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                return res;
+            } finally {
+                clearTimeout(timer);
             }
         }
 
@@ -903,108 +910,40 @@
             // 2) Respaldo: Jikan (MyAnimeList)
             if (!imgUrl) {
                 try {
-                    const endpoint = isManga ? 'manga' : 'anime';
-                    const res = await fetchWithTimeout(`https://api.jikan.moe/v4/${endpoint}?q=${encodeURIComponent(title)}&limit=1`, {}, 6000);
+                    const endpoint = isManga
+                        ? `https://api.jikan.moe/v4/manga?q=${encodeURIComponent(title)}&limit=1`
+                        : `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=1`;
+                    const res = await fetchWithTimeout(endpoint, {}, 6000);
                     if (res.ok) {
                         const json = await res.json();
-                        const hit = json?.data?.[0];
-                        imgUrl = hit?.images?.jpg?.large_image_url || hit?.images?.jpg?.image_url || '';
-                        foundYear = foundYear || hit?.year || hit?.aired?.prop?.from?.year || hit?.published?.prop?.from?.year || null;
+                        const first = json?.data?.[0];
+                        imgUrl = first?.images?.jpg?.large_image_url || first?.images?.jpg?.image_url || '';
+                        if (!foundYear) foundYear = first?.year || (first?.aired?.prop?.from?.year) || null;
                         if (!foundGenres.length) {
-                            const rawList = [
-                                ...(Array.isArray(hit?.genres) ? hit.genres : []),
-                                ...(Array.isArray(hit?.themes) ? hit.themes : [])
-                            ];
-                            foundGenres = mapExternalGenres(rawList);
+                            const jGenres = [...(first?.genres || []), ...(first?.themes || [])];
+                            foundGenres = mapExternalGenres(jGenres);
                         }
                     }
                 } catch (e) {
-                    // Ambas APIs fallaron o agotaron tiempo
+                    // Silencioso
                 }
             }
 
             autoCoverBtn.disabled = false;
             autoCoverBtn.innerHTML = originalHTML;
 
-            if (!imgUrl) {
-                showToast('Tardó demasiado o no hubo respuesta en el móvil');
-                return;
-            }
-
-            entryCoverUrl.value = imgUrl;
-            coverUrlHint.classList.add('hidden');
-            updateCoverPreview(imgUrl);
-
-            if (!entryYear.value.trim() && foundYear) {
-                entryYear.value = String(foundYear);
-            }
-
-            if (foundGenres.length > 0) {
-                selectedGenres = foundGenres;
-                renderGenreChips();
-            }
-
-            showToast(foundGenres.length > 0 ? 'Portada y géneros encontrados' : 'Portada encontrada');
-        }
-
-        // Estado
-        let items = loadItems();
-        let activeType = 'Todos';
-        let currentBannerIdx = 0;
-        let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'list' ? 'list' : 'grid';
-        let currentIsIdk = false;
-        // Referencias DOM
-        const itemCounter = document.getElementById('itemCounter');
-        const heroBanner = document.getElementById('heroBanner');
-        const bannerCanvas = document.getElementById('bannerCanvas');
-
-        const searchInput = document.getElementById('searchInput');
-        const sortSelect = document.getElementById('sortSelect');
-        const statusFilter = document.getElementById('statusFilter');
-        const genreFilter = document.getElementById('genreFilter');
-        const itemsGrid = document.getElementById('itemsGrid');
-        const emptyState = document.getElementById('emptyState');
-        const clearBadgeModeBtn = document.getElementById('clearBadgeModeBtn');
-        const badgeHint = document.getElementById('badgeHint');
-        const pinsDrawer = document.getElementById('pinsDrawer');
-        const togglePinsDrawerBtn = document.getElementById('togglePinsDrawerBtn');
-        const toastEl = document.getElementById('toast');
-        let activeBadgeToPin = null;
-        let pinsDrawerOpen = false;
-
-        const MERIT_BADGES = {
-            masterpiece: {
-                id: 'masterpiece',
-                icon: '🏆',
-                label: 'Obra Maestra',
-                className: 'bg-gradient-to-r from-amber-500 to-yellow-300 text-gray-950 border-amber-200/80 shadow-amber-500/40'
-            },
-            trash: {
-                id: 'trash',
-                icon: '🗑️',
-                label: 'Bazofia Infame',
-                className: 'bg-gradient-to-r from-lime-700 to-emerald-900 text-lime-100 border-lime-400/60 shadow-lime-900/50'
-            },
-            remove: {
-                id: 'remove',
-                icon: '❌',
-                label: 'Quitar pin'
-            }
-        };
-
-        function setActiveBadgeToPin(badgeId) {
-            activeBadgeToPin = badgeId || null;
-            document.querySelectorAll('.merit-badge-item').forEach(el => {
-                const isSelected = el.dataset.badge === activeBadgeToPin;
-                el.classList.toggle('ring-2', isSelected);
-                el.classList.toggle('ring-white', isSelected);
-                el.classList.toggle('scale-105', isSelected);
-            });
-            clearBadgeModeBtn.classList.toggle('hidden', !activeBadgeToPin);
-            if (badgeHint) {
-                badgeHint.textContent = activeBadgeToPin === 'remove'
-                    ? 'Toca una burbuja para quitar el pin'
-                    : (activeBadgeToPin ? 'Toca una burbuja para fijar el pin' : 'Arrastra sobre una burbuja');
+            if (imgUrl) {
+                entryCoverUrl.value = imgUrl;
+                coverUrlHint.classList.add('hidden');
+                updateCoverPreview(imgUrl);
+                if (foundYear && !entryYear.value.trim()) entryYear.value = String(foundYear);
+                if (foundGenres.length > 0) {
+                    selectedGenres = foundGenres.slice(0, 3);
+                    renderGenreChips();
+                }
+                showToast('Portada y datos encontrados');
+            } else {
+                showToast('No se encontró portada automática');
             }
         }
 
@@ -1936,7 +1875,8 @@
             measurementId: "G-2TDS41ZSCQ"
         };
         let appId = typeof __app_id !== 'undefined' ? __app_id : 'my-peak-85be4';
-        let currentCloudId = (localStorage.getItem(CLOUD_ID_KEY) || '').trim();
+        const CLOUD_ID_KEY_SAFE = typeof CLOUD_ID_KEY !== 'undefined' ? CLOUD_ID_KEY : 'mi_peak_cloud_id_v1';
+        let currentCloudId = (localStorage.getItem(CLOUD_ID_KEY_SAFE) || '').trim();
         let unsubscribeCloud = null;
         let currentUser = null;
         let isApplyingRemote = false;
@@ -1968,7 +1908,7 @@
         }
 
         function getCatalogDocRef(profileId) {
-            return doc(db, 'artifacts', appId, 'public', 'data', `catalog_${profileId}`);
+            return doc(db, 'artifacts', appId, 'public', 'data', 'catalogs', profileId);
         }
 
         async function initCloud() {
@@ -2013,7 +1953,7 @@
             }
 
             currentCloudId = cleanId;
-            localStorage.setItem(CLOUD_ID_KEY, cleanId);
+            localStorage.setItem(CLOUD_ID_KEY_SAFE, cleanId);
             updateCloudUI('connecting');
 
             const docRef = getCatalogDocRef(cleanId);
@@ -2082,7 +2022,7 @@
                 unsubscribeCloud = null;
             }
             currentCloudId = '';
-            localStorage.removeItem(CLOUD_ID_KEY);
+            localStorage.removeItem(CLOUD_ID_KEY_SAFE);
             updateCloudUI('local');
             showToast('Desconectado de la nube');
         });
