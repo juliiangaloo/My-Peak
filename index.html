@@ -1842,7 +1842,16 @@
 
         let db = null;
         let auth = null;
-        let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyABcYWLhc60SHRG81jg0lnJmx2MtyXMjLM",
+            authDomain: "my-peak-85be4.firebaseapp.com",
+            projectId: "my-peak-85be4",
+            storageBucket: "my-peak-85be4.firebasestorage.app",
+            messagingSenderId: "467572712547",
+            appId: "1:467572712547:web:9f7110ce10fe8d64d98456",
+            measurementId: "G-2TDS41ZSCQ"
+        };
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'my-peak-85be4';
         let currentCloudId = (localStorage.getItem(CLOUD_ID_KEY) || '').trim();
         let unsubscribeCloud = null;
         let currentUser = null;
@@ -1879,12 +1888,10 @@
         }
 
         async function initCloud() {
-            if (typeof __firebase_config === 'undefined') {
-                updateCloudUI('local');
-                return;
-            }
             try {
-                const firebaseConfig = JSON.parse(__firebase_config);
+                const firebaseConfig = typeof __firebase_config !== 'undefined'
+                    ? JSON.parse(__firebase_config)
+                    : DEFAULT_FIREBASE_CONFIG;
                 const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
