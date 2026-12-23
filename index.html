@@ -801,9 +801,50 @@
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                return await fetch(url, { ...options, signal: controller.signal });
-            } finally {
-                clearTimeout(timer);
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('timeout')), 8000)
+                );
+                const snap = await Promise.race([getDoc(docRef), timeoutPromise]);
+                if (!snap.exists()) {
+                    // Si es un ID nuevo, subimos lo que ya tenía en el dispositivo
+                    await setDoc(docRef, {
+                        items: Array.isArray(items) ? items : [],
+                        updatedAt: Date.now()
+                    });
+                    if (!silent) showToast(`ID "${cleanId}" creado y sincronizado`);
+                } else {
+                    const data = snap.data();
+                    if (Array.isArray(data?.items)) {
+                        isApplyingRemote = true;
+                        items = data.items;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                        render();
+                        isApplyingRemote = false;
+                    }
+                    if (!silent) showToast(`Conectado a "${cleanId}"`);
+                }
+
+                updateCloudUI('connected', cleanId);
+
+                unsubscribeCloud = onSnapshot(docRef, (liveSnap) => {
+                    if (!liveSnap.exists()) return;
+                    const data = liveSnap.data();
+                    if (Array.isArray(data?.items)) {
+                        isApplyingRemote = true;
+                        items = data.items;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                        render();
+                        isApplyingRemote = false;
+                    }
+                }, (snapErr) => {
+                    console.error('Error onSnapshot:', snapErr);
+                    updateCloudUI('local');
+                });
+            } catch (err) {
+                console.error('Error connectToCloudId:', err);
+                updateCloudUI('local');
+                const code = err?.code || err?.message || 'desconocido';
+                if (!silent) showToast(`Error nube: ${code}`);
             }
         }
 
