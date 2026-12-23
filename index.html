@@ -1021,48 +1021,91 @@
         }
 
         function getScoreMeta(score) {
+            const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
             if (score >= 80) {
-                const peakIcons = ['Peak/WRITING.png', 'Peak/chopper.gif'];
-                const randomIcon = peakIcons[Math.floor(Math.random() * peakIcons.length)];
+                const peakIcons = [
+                    'Peak/619737598772905088_sp0_b0.jpg',
+                    'Peak/619737598772905180.jpg',
+                    'Peak/Choque titanes.jfif',
+                    'Peak/THUKUNA_619737598772904992_sp0_b0.jpg',
+                    'Peak/WRITING.png',
+                    'Peak/chopper.gif'
+                ];
                 return {
                     label: 'Peak',
                     icon: '👑',
-                    iconImg: randomIcon,
+                    iconImg: pickRandom(peakIcons),
                     textClass: 'text-amber-400',
                     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
                     barClass: 'bg-gradient-to-r from-amber-500 to-yellow-300'
                 };
             }
             if (score >= 60) {
+                const goodIcons = [
+                    'Bueno/619737598772905095_sp0_b0.jpg',
+                    'Bueno/619737598772905174.jpg',
+                    'Bueno/Luffy_One_Piece_619737598772905094_sp0_b0.jpg',
+                    'Bueno/Subaru_Natsuki_4K_HD_619737598772905139_sp0_b0.jpg'
+                ];
                 return {
                     label: 'Good',
                     icon: '🔥',
+                    iconImg: pickRandom(goodIcons),
                     textClass: 'text-orange-400',
                     badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
                     barClass: 'bg-gradient-to-r from-orange-500 to-amber-400'
                 };
             }
             if (score >= 40) {
+                const midIcons = [
+                    'Mid/619737598772905050.jpg',
+                    'Mid/619737598772905055_sp0_b0.jpg',
+                    'Mid/619737598772905087.jpg',
+                    'Mid/Meliodas_619737598772905016_sp0_b0.jpg',
+                    'Mid/Yuuji_Itadori_619737598772904990_sp0_b0.jpg',
+                    'Mid/confused_todoroki_619737598772904971.jpg',
+                    'Mid/manga_icon_619737598772905115_sp0_b0.jpg'
+                ];
                 return {
                     label: 'Mid',
                     icon: '😐',
+                    iconImg: pickRandom(midIcons),
                     textClass: 'text-slate-300',
                     badgeClass: 'bg-slate-500/15 text-slate-200 border-slate-400/30',
                     barClass: 'bg-gradient-to-r from-slate-500 to-slate-300'
                 };
             }
             if (score >= 20) {
+                const badIcons = [
+                    'Malillo/619737598772904988.jpg',
+                    'Malillo/619737598772905040.jpg',
+                    'Malillo/619737598772905046.jpg',
+                    'Malillo/David_cyberpunk_619737598772905178_sp0_b0.jpg',
+                    'Malillo/Toji_Fushiguro_619737598772904984_sp0_b0.jpg',
+                    'Malillo/Zodiaco_Anime_619737598772905028.jpg',
+                    'Malillo/miku_reaction_photo_619737598772904967_sp0_b0.jpg',
+                    'Malillo/sticker_kawaii_para_whatsapp_619737598772905042.png'
+                ];
                 return {
                     label: 'Bad',
                     icon: '😬',
+                    iconImg: pickRandom(badIcons),
                     textClass: 'text-rose-400',
                     badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
                     barClass: 'bg-gradient-to-r from-rose-600 to-rose-400'
                 };
             }
+            const wtfIcons = [
+                'Puro Poison/619737598772904956.jpg',
+                'Puro Poison/619737598772904965_sp0_b0.jpg',
+                'Puro Poison/Goku_619737598772905079.jpg',
+                'Puro Poison/Subaru_Memes_619737598772905105_sp0_b0.jpg'
+            ];
             return {
                 label: 'WTF',
                 icon: '☠️',
+                iconImg: pickRandom(wtfIcons),
                 textClass: 'text-emerald-400',
                 badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
                 barClass: 'bg-gradient-to-r from-emerald-600 to-teal-400'
