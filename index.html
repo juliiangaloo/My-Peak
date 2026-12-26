@@ -387,7 +387,7 @@
                             <button
                                 id="scoreBadge"
                                 type="button"
-                                title="Pulsa para activar o desactivar el modo IDK"
+                                title="Pulsa para poner todos los valores al 50%"
                                 class="text-xs font-bold px-2.5 py-1 rounded-full border cursor-pointer transition active:scale-95"
                             >👑 Peak absoluto</button>
                         </div>
@@ -1348,8 +1348,13 @@
 
         scoreBadge.addEventListener('click', () => {
             if (entryStatus.value === 'Pendiente') return;
-            currentIsIdk = !currentIsIdk;
+            currentIsIdk = false;
+            const activeKeys = getRatingKeys();
+            activeKeys.forEach(k => {
+                currentRatings[k.key] = 50;
+            });
             renderRadarSliders();
+            showToast('Valores fijados al 50%');
         });
 
         function findDuplicateByTitle(title, excludeId) {
@@ -1456,35 +1461,11 @@
                     settingsModal.classList.remove('flex');
                     showToast(`Importadas ${items.length} obras`);
                 } catch (err) {
-                    showToast('Archivo JSON no válido');
+                    showToast('Archivo JSON inválido');
                 }
             };
             reader.readAsText(file);
             e.target.value = '';
-        });
-
-        // Eventos de arrastrar/seleccionar Badges de Mérito
-        document.querySelectorAll('.merit-badge-item').forEach(badgeEl => {
-            badgeEl.addEventListener('dragstart', (e) => {
-                e.dataTransfer.setData('text/plain', badgeEl.dataset.badge);
-                e.dataTransfer.effectAllowed = 'copy';
-                badgeEl.classList.add('opacity-60');
-            });
-            badgeEl.addEventListener('dragend', () => {
-                badgeEl.classList.remove('opacity-60');
-            });
-            badgeEl.addEventListener('click', () => {
-                const next = activeBadgeToPin === badgeEl.dataset.badge ? null : badgeEl.dataset.badge;
-                setActiveBadgeToPin(next);
-            });
-        });
-
-        clearBadgeModeBtn.addEventListener('click', () => setActiveBadgeToPin(null));
-
-        togglePinsDrawerBtn.addEventListener('click', () => {
-            pinsDrawerOpen = !pinsDrawerOpen;
-            pinsDrawer.classList.toggle('translate-x-[calc(100%-36px)]', !pinsDrawerOpen);
-            pinsDrawer.classList.toggle('translate-x-0', pinsDrawerOpen);
         });
 
         const toggleViewBtn = document.getElementById('toggleViewBtn');
@@ -1494,11 +1475,11 @@
         function updateToggleViewBtn() {
             if (!toggleViewBtn || !toggleViewIcon || !toggleViewLabel) return;
             if (viewMode === 'list') {
-                toggleViewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>`;
                 toggleViewLabel.textContent = 'Tarjetas';
+                toggleViewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>`;
             } else {
-                toggleViewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>`;
                 toggleViewLabel.textContent = 'Lista';
+                toggleViewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>`;
             }
         }
 
@@ -1686,6 +1667,11 @@
             });
 
             list.sort((a, b) => {
+                if (sortVal === 'score-desc' || sortVal === 'score-asc') {
+                    const aPending = a.status === 'Pendiente';
+                    const bPending = b.status === 'Pendiente';
+                    if (aPending !== bPending) return aPending ? 1 : -1;
+                }
                 if (sortVal === 'score-asc') return (a.score ?? 0) - (b.score ?? 0);
                 if (sortVal === 'recent') return (b.updatedAt || 0) - (a.updatedAt || 0);
                 if (sortVal === 'title-asc') return (a.title || '').localeCompare(b.title || '');
