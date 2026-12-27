@@ -1657,7 +1657,7 @@
         function render() {
             const filtered = getFilteredItems();
             if (itemCounter) {
-                const finishedCount = items.filter(i => i.status === 'Terminado').length;
+                const finishedCount = items.filter(i => i.status === 'Terminado' || i.status === 'Dropeado').length;
                 const activeCount = items.filter(i => i.status === 'Viendo / Leyendo').length;
                 const pendingCount = items.filter(i => i.status === 'Pendiente').length;
                 itemCounter.innerHTML = `
