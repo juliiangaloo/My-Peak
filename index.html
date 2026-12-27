@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mi Peak v0.4 — Crítico Anime & Manga</title>
+    <title>Mi Peak v6.0 — Crítico Anime & Manga</title>
+
 
     <!-- Metaetiquetas PWA para iPhone (Safari) -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,13 +160,13 @@
         <header class="sticky top-0 z-30 bg-bgDark/75 backdrop-blur-xl border-b border-borderDark/70 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3.5 mb-4">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20 shrink-0">
+                    <div id="headerLogoIcon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20 shrink-0 overflow-hidden">
                         👑
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Mi Peak</h1>
-                            <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/10 text-gray-300">v0.5</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/10 text-gray-300">v6.0</span>
                         </div>
                         <p id="itemCounter" class="text-xs text-gray-400 font-medium">0 obras en tu catálogo</p>
                     </div>
@@ -1684,7 +1685,10 @@
         function render() {
             const filtered = getFilteredItems();
             if (itemCounter) {
-                itemCounter.textContent = `${items.length} ${items.length === 1 ? 'obra' : 'obras'} en tu catálogo`;
+                const finishedCount = items.filter(i => i.status === 'Terminado').length;
+                const activeCount = items.filter(i => i.status === 'Viendo / Leyendo').length;
+                const pendingCount = items.filter(i => i.status === 'Pendiente').length;
+                itemCounter.textContent = `${finishedCount} terminadas · ${activeCount} viendo/leyendo · ${pendingCount} pendientes`;
             }
 
             if (!itemsGrid || !emptyState) return;
@@ -1797,41 +1801,50 @@
                     }
                     openEditModal(id);
                 });
-
-                card.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    card.classList.add('ring-2', 'ring-amber-400');
-                });
-                card.addEventListener('dragleave', () => {
-                    card.classList.remove('ring-2', 'ring-amber-400');
-                });
-                card.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    card.classList.remove('ring-2', 'ring-amber-400');
-                    const badgeId = e.dataTransfer.getData('text/plain');
-                    if (badgeId) toggleMeritBadgeOnItem(id, badgeId);
-                });
             });
         }
 
-        const coverLightbox = document.getElementById('coverLightbox');
-        const closeCoverLightbox = document.getElementById('closeCoverLightbox');
-        if (coverLightbox) {
-            coverLightbox.addEventListener('click', () => {
-                coverLightbox.classList.add('hidden');
-                coverLightbox.classList.remove('flex');
-            });
-        }
-        if (closeCoverLightbox) {
-            closeCoverLightbox.addEventListener('click', (e) => {
-                e.stopPropagation();
-                coverLightbox.classList.add('hidden');
-                coverLightbox.classList.remove('flex');
-            });
+        function setRandomHeaderLogo() {
+            const el = document.getElementById('headerLogoIcon');
+            if (!el) return;
+            const allIcons = [
+                'Peak/619737598772905088_sp0_b0.jpg',
+                'Peak/619737598772905180.jpg',
+                'Peak/Choque titanes.jfif',
+                'Peak/THUKUNA_619737598772904992_sp0_b0.jpg',
+                'Peak/WRITING.png',
+                'Peak/chopper.gif',
+                'Bueno/619737598772905095_sp0_b0.jpg',
+                'Bueno/619737598772905174.jpg',
+                'Bueno/Luffy_One_Piece_619737598772905094_sp0_b0.jpg',
+                'Bueno/Subaru_Natsuki_4K_HD_619737598772905139_sp0_b0.jpg',
+                'Mid/619737598772905050.jpg',
+                'Mid/619737598772905055_sp0_b0.jpg',
+                'Mid/619737598772905087.jpg',
+                'Mid/Meliodas_619737598772905016_sp0_b0.jpg',
+                'Mid/Yuuji_Itadori_619737598772904990_sp0_b0.jpg',
+                'Mid/confused_todoroki_619737598772904971.jpg',
+                'Mid/manga_icon_619737598772905115_sp0_b0.jpg',
+                'Malillo/619737598772904988.jpg',
+                'Malillo/619737598772905040.jpg',
+                'Malillo/619737598772905046.jpg',
+                'Malillo/David_cyberpunk_619737598772905178_sp0_b0.jpg',
+                'Malillo/Toji_Fushiguro_619737598772904984_sp0_b0.jpg',
+                'Malillo/Zodiaco_Anime_619737598772905028.jpg',
+                'Malillo/miku_reaction_photo_619737598772904967_sp0_b0.jpg',
+                'Malillo/sticker_kawaii_para_whatsapp_619737598772905042.png',
+                'Puro Poison/619737598772904956.jpg',
+                'Puro Poison/619737598772904965_sp0_b0.jpg',
+                'Puro Poison/Goku_619737598772905079.jpg',
+                'Puro Poison/Subaru_Memes_619737598772905105_sp0_b0.jpg'
+            ];
+            const pick = allIcons[Math.floor(Math.random() * allIcons.length)];
+            el.innerHTML = `<img src="${escapeHTML(pick)}" alt="Mi Peak" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='👑'">`;
         }
 
         // Inicialización
         applyBanner(0);
+        setRandomHeaderLogo();
         updateToggleViewBtn();
         render();
     </script>
