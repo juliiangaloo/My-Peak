@@ -1321,6 +1321,20 @@
             }
         });
 
+        const coverLightbox = document.getElementById('coverLightbox');
+        const closeCoverLightboxBtn = document.getElementById('closeCoverLightbox');
+        function closeCoverLightboxFn() {
+            coverLightbox?.classList.add('hidden');
+            coverLightbox?.classList.remove('flex');
+        }
+        closeCoverLightboxBtn?.addEventListener('click', closeCoverLightboxFn);
+        coverLightbox?.addEventListener('click', closeCoverLightboxFn);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && coverLightbox && !coverLightbox.classList.contains('hidden')) {
+                closeCoverLightboxFn();
+            }
+        });
+
         entryStatus?.addEventListener('change', () => {
             renderRadarSliders();
         });
@@ -1811,8 +1825,61 @@
                     }
                     openEditModal(id);
                 });
+
+                // Soporte para soltar un pin arrastrado sobre la tarjeta
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('ring-2', 'ring-amber-400');
+                });
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('ring-2', 'ring-amber-400');
+                });
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('ring-2', 'ring-amber-400');
+                    const badgeId = e.dataTransfer?.getData('text/plain');
+                    if (badgeId && MERIT_BADGES[badgeId]) {
+                        toggleMeritBadgeOnItem(id, badgeId);
+                        setActiveBadgeToPin(null);
+                    }
+                });
             });
         }
+
+        // --- Eventos del panel lateral de Pins ---
+        togglePinsDrawerBtn?.addEventListener('click', () => {
+            pinsDrawerOpen = !pinsDrawerOpen;
+            if (pinsDrawer) {
+                pinsDrawer.classList.toggle('translate-x-[calc(100%-36px)]', !pinsDrawerOpen);
+                pinsDrawer.classList.toggle('translate-x-0', pinsDrawerOpen);
+            }
+        });
+
+        clearBadgeModeBtn?.addEventListener('click', () => {
+            setActiveBadgeToPin(null);
+        });
+
+        document.querySelectorAll('.merit-badge-item').forEach(badgeEl => {
+            const badgeId = badgeEl.dataset.badge;
+            badgeEl.addEventListener('click', () => {
+                if (activeBadgeToPin === badgeId) {
+                    setActiveBadgeToPin(null);
+                } else {
+                    setActiveBadgeToPin(badgeId);
+                    showToast(`Toca una obra para aplicar "${MERIT_BADGES[badgeId].label}"`);
+                }
+            });
+            badgeEl.addEventListener('dragstart', (e) => {
+                if (e.dataTransfer) {
+                    e.dataTransfer.setData('text/plain', badgeId);
+                    e.dataTransfer.effectAllowed = 'copy';
+                }
+                setActiveBadgeToPin(badgeId);
+            });
+            badgeEl.addEventListener('dragend', () => {
+                setActiveBadgeToPin(null);
+            });
+        });
 
         function setRandomHeaderLogo() {
             const el = document.getElementById('headerLogoIcon');
