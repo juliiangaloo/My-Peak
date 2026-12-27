@@ -168,112 +168,112 @@
                             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Mi Peak</h1>
                             <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/10 text-gray-300">v6.0</span>
                         </div>
-                        <p id="itemCounter" class="text-xs text-gray-400 font-medium">0 obras en tu catálogo</p>
+                        <div id="itemCounter" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] sm:text-xs text-gray-400 font-medium">
+                            <span>0 terminadas</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <button id="openSettingsBtn" type="button" title="Ajustes y copia de seguridad" class="p-2.5 rounded-xl bg-card hover:bg-cardHover border border-borderDark text-gray-300 hover:text-white transition active:scale-95">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <div class="flex items-center gap-2 shrink-0">
+                    <button
+                        id="openSettingsBtn"
+                        type="button"
+                        title="Ajustes y nube"
+                        class="p-2.5 rounded-xl bg-card hover:bg-cardHover border border-borderDark text-gray-300 hover:text-white transition active:scale-95"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                         </svg>
                     </button>
-                    <button id="openAddBtn" type="button" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-gray-950 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        <span>Añadir</span>
+                    <button
+                        id="openAddBtn"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-gray-950 font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95"
+                    >
+                        <span>+ Añadir</span>
                     </button>
                 </div>
             </div>
         </header>
 
-        <!-- Barra de búsqueda y ordenación -->
-        <section class="flex flex-col sm:flex-row gap-2.5 mb-3">
-            <div class="relative flex-1">
-                <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <!-- Barra de filtros, búsqueda y tipo -->
+        <section class="space-y-3 mb-4">
+            <div class="relative">
+                <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"></path>
                 </svg>
                 <input
                     id="searchInput"
-                    type="search"
-                    placeholder="Buscar anime, película o manga..."
-                    class="w-full bg-card border border-borderDark rounded-2xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
+                    type="text"
+                    placeholder="Buscar título, género o reseña..."
+                    class="w-full bg-card/90 border border-borderDark rounded-2xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
                 >
             </div>
-            <select id="sortSelect" class="bg-card border border-borderDark rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-gray-200 focus:outline-none focus:border-peak transition cursor-pointer">
-                <option value="score-desc">Mayor puntuación</option>
-                <option value="score-asc">Menor puntuación</option>
-                <option value="recent">Más recientes</option>
-                <option value="title-asc">Título (A-Z)</option>
-                <option value="only-masterpiece">🏆 Obras Maestras</option>
-                <option value="only-trash">🗑️ Bazofias Infames</option>
-            </select>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                <button type="button" data-type="Todos" class="type-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-gray-950 border-white">Todos</button>
+                <button type="button" data-type="Anime" class="type-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">⛩️ Anime</button>
+                <button type="button" data-type="Película" class="type-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">🎬 Película</button>
+                <button type="button" data-type="Manga" class="type-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">📖 Manga</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <select id="statusFilter" class="bg-card/90 border border-borderDark rounded-xl px-2.5 py-2 text-xs font-medium text-gray-200 focus:outline-none focus:border-peak">
+                    <option value="Todos">Estado: Todos</option>
+                    <option value="Terminado">Terminado</option>
+                    <option value="Viendo / Leyendo">Viendo / Leyendo</option>
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Dropeado">Dropeado</option>
+                </select>
+                <select id="genreFilter" class="bg-card/90 border border-borderDark rounded-xl px-2.5 py-2 text-xs font-medium text-gray-200 focus:outline-none focus:border-peak">
+                    <option value="Todos">Género: Todos</option>
+                    <option value="Acción">Acción</option>
+                    <option value="Romance">Romance</option>
+                    <option value="Comedia">Comedia</option>
+                    <option value="Thriller">Thriller</option>
+                    <option value="Misterio">Misterio</option>
+                    <option value="Magia">Magia</option>
+                    <option value="Mechas">Mechas</option>
+                    <option value="Ciencia">Ciencia</option>
+                    <option value="Fantasía">Fantasía</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Aventura">Aventura</option>
+                    <option value="Slice of Life">Slice of Life</option>
+                    <option value="Deportes">Deportes</option>
+                    <option value="Isekai">Isekai</option>
+                </select>
+                <select id="sortSelect" class="bg-card/90 border border-borderDark rounded-xl px-2.5 py-2 text-xs font-medium text-gray-200 focus:outline-none focus:border-peak">
+                    <option value="score-desc">Mayor nota</option>
+                    <option value="score-asc">Menor nota</option>
+                    <option value="recent">Más recientes</option>
+                    <option value="title-asc">A → Z</option>
+                    <option value="only-masterpiece">🏆 Obras Maestras</option>
+                    <option value="only-trash">🗑️ Bazofia Infame</option>
+                </select>
+            </div>
         </section>
 
-        <!-- Filtros por tipo -->
-        <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">
-            <button type="button" data-type="Todos" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-gray-950 border-white">
-                Todos
-            </button>
-            <button type="button" data-type="Anime" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">
-                ⛩️ Anime
-            </button>
-            <button type="button" data-type="Película" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">
-                🎬 Película
-            </button>
-            <button type="button" data-type="Manga" class="type-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-card text-gray-300 border-borderDark hover:border-gray-600">
-                📖 Manga
-            </button>
+        <!-- Cuadrícula / Lista de obras -->
+        <main>
+            <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3"></div>
 
-            <div class="w-px h-5 bg-borderDark mx-1 shrink-0"></div>
-
-            <select id="statusFilter" class="shrink-0 bg-card border border-borderDark rounded-full px-3 py-1.5 text-xs font-semibold text-gray-300 focus:outline-none focus:border-peak">
-                <option value="Todos">Estado: Todos</option>
-                <option value="Terminado">Terminado</option>
-                <option value="Viendo / Leyendo">Viendo / Leyendo</option>
-                <option value="Pendiente">Pendiente</option>
-                <option value="Dropeado">Dropeado</option>
-            </select>
-
-            <select id="genreFilter" class="shrink-0 bg-card border border-borderDark rounded-full px-3 py-1.5 text-xs font-semibold text-gray-300 focus:outline-none focus:border-peak">
-                <option value="Todos">Género: Todos</option>
-                <option value="Acción">Acción</option>
-                <option value="Romance">Romance</option>
-                <option value="Comedia">Comedia</option>
-                <option value="Thriller">Thriller</option>
-                <option value="Misterio">Misterio</option>
-                <option value="Magia">Magia</option>
-                <option value="Mechas">Mechas</option>
-                <option value="Ciencia">Ciencia</option>
-                <option value="Fantasía">Fantasía</option>
-                <option value="Drama">Drama</option>
-                <option value="Aventura">Aventura</option>
-                <option value="Slice of Life">Slice of Life</option>
-                <option value="Deportes">Deportes</option>
-                <option value="Isekai">Isekai</option>
-            </select>
-        </section>
-
-        <!-- Grid de tarjetas -->
-        <main id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3"></main>
-
-        <!-- Estado vacío -->
-        <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-16 px-4 border border-dashed border-borderDark rounded-3xl mt-4 bg-card/30">
-            <div class="text-4xl mb-3">🍥</div>
-            <h3 class="text-base font-bold text-white mb-1">No hay obras que coincidan</h3>
-            <p class="text-xs text-gray-400 max-w-xs mb-4">Prueba a cambiar los filtros o añade tu primer anime, película o manga al catálogo.</p>
-            <button id="emptyAddBtn" type="button" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs px-4 py-2.5 rounded-xl transition active:scale-95">
-                + Añadir obra
-            </button>
-        </div>
+            <!-- Estado vacío -->
+            <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-16 px-6 bg-card/60 border border-dashed border-borderDark rounded-3xl mt-4">
+                <span class="text-4xl mb-3">🍿</span>
+                <h3 class="text-base font-bold text-white mb-1">No hay obras que mostrar</h3>
+                <p class="text-xs text-gray-400 mb-4 max-w-xs">Prueba a cambiar los filtros o añade tu primer anime, película o manga al catálogo.</p>
+                <button id="emptyAddBtn" type="button" class="bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs px-4 py-2.5 rounded-xl transition active:scale-95">
+                    + Añadir primera obra
+                </button>
+            </div>
+        </main>
     </div>
 
     <!-- Modal: Añadir / Editar obra -->
-    <div id="itemModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-        <div class="w-full sm:max-w-lg bg-bgDark border border-borderDark rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
-            <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-bgDark/95 backdrop-blur border-b border-borderDark">
+    <div id="itemModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto">
+        <div class="w-full sm:max-w-xl bg-bgDark border border-borderDark rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-borderDark shrink-0">
                 <h2 id="modalTitle" class="text-base font-bold text-white">Añadir nueva obra</h2>
                 <button id="closeItemModal" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -282,63 +282,35 @@
                 </button>
             </div>
 
-            <form id="itemForm" class="p-5 space-y-4">
+            <form id="itemForm" class="p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="entryId">
 
+                <!-- Título -->
                 <div>
-                    <label for="entryTitle" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Título *</label>
+                    <label for="entryTitle" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Título</label>
                     <div class="flex gap-2">
-                        <input
-                            id="entryTitle"
-                            type="text"
-                            required
-                            placeholder="Ej. Fullmetal Alchemist: Brotherhood"
-                            class="flex-1 bg-card border border-borderDark rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
-                        >
-                        <button
-                            id="autoCoverBtn"
-                            type="button"
-                            title="Buscar portada automáticamente en MyAnimeList"
-                            class="shrink-0 inline-flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-amber-300 border border-amber-500/30 rounded-xl px-3.5 py-2.5 text-xs font-bold transition"
-                        >
-                            <span>🔍</span>
-                            <span class="hidden sm:inline">Portada</span>
+                        <input id="entryTitle" type="text" required placeholder="Ej. Attack on Titan, Berserk..." class="flex-1 bg-card border border-borderDark rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-peak transition">
+                        <button id="autoCoverBtn" type="button" title="Buscar portada y géneros automáticamente" class="shrink-0 bg-card hover:bg-cardHover border border-borderDark hover:border-amber-500/50 text-amber-300 font-bold text-xs px-3 py-2.5 rounded-xl transition active:scale-95">
+                            ✨ Auto
                         </button>
                     </div>
-                    <p id="duplicateTitleHint" class="hidden text-[11px] font-medium text-amber-400 mt-1.5">
-                        ⚠️ Ya tienes una obra con ese título en tu catálogo.
-                    </p>
+                    <p id="duplicateTitleHint" class="hidden text-[11px] text-amber-300 mt-1.5 font-medium"></p>
                 </div>
 
-                <!-- Portada de la obra (sin conexión externa) -->
-                <div class="bg-card border border-borderDark rounded-2xl p-3.5 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Portada</label>
-                        <button type="button" id="clearCoverBtn" class="hidden text-[11px] font-semibold text-red-400 hover:text-red-300 transition">
-                            Quitar imagen
-                        </button>
-                    </div>
-
-                    <div class="flex items-start gap-3">
-                        <div id="coverPreviewBox" class="w-16 h-24 shrink-0 rounded-xl bg-[#0f1115] border border-borderDark overflow-hidden flex items-center justify-center text-2xl text-gray-600">
-                            🖼️
-                        </div>
-
-                        <div class="flex-1 space-y-2">
-                            <label for="uploadCoverInput" class="w-full cursor-pointer flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs font-semibold py-2.5 px-3 rounded-xl border border-white/10 transition">
-                                <span>📁</span>
-                                <span>Subir imagen</span>
+                <!-- Portada -->
+                <div class="flex items-center gap-3">
+                    <div id="coverPreviewBox" class="w-16 h-24 rounded-xl bg-card border border-borderDark flex items-center justify-center text-2xl overflow-hidden shrink-0">🖼️</div>
+                    <div class="flex-1 space-y-2 min-w-0">
+                        <input id="entryCoverUrl" type="url" placeholder="URL de portada (o pulsa ✨ Auto)" class="w-full bg-card border border-borderDark rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-peak">
+                        <p id="coverUrlHint" class="hidden text-[10px] text-amber-300">Usa el enlace directo de la imagen (no la página de Pinterest).</p>
+                        <div class="flex items-center gap-2">
+                            <label for="uploadCoverInput" class="cursor-pointer bg-card hover:bg-cardHover border border-borderDark text-gray-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                                Subir foto
                                 <input id="uploadCoverInput" type="file" accept="image/*" class="hidden">
                             </label>
-                            <input
-                                id="entryCoverUrl"
-                                type="url"
-                                placeholder="O pega la URL directa (.jpg, .png)..."
-                                class="w-full bg-[#0f1115] border border-borderDark rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-peak transition"
-                            >
-                            <p id="coverUrlHint" class="hidden text-[10px] leading-snug text-amber-400">
-                                Ese es el enlace de la página de Pinterest, no de la imagen. Haz clic derecho en la foto → "Copiar dirección de imagen" (debe empezar por i.pinimg.com) o descárgala y usa "Subir imagen".
-                            </p>
+                            <button id="clearCoverBtn" type="button" class="hidden text-xs font-semibold text-red-400 hover:text-red-300 px-2 py-1.5">
+                                Quitar
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1217,23 +1189,23 @@
             }
         }
 
-        document.getElementById('clearCoverBtn').addEventListener('click', () => {
+        document.getElementById('clearCoverBtn')?.addEventListener('click', () => {
             entryCoverUrl.value = '';
             uploadCoverInput.value = '';
             coverUrlHint.classList.add('hidden');
             updateCoverPreview('');
         });
 
-        entryCoverUrl.addEventListener('input', () => {
+        entryCoverUrl?.addEventListener('input', () => {
             const url = entryCoverUrl.value.trim();
             const isPinterestPage = /pinterest\./i.test(url) && !/i\.pinimg\.com/i.test(url);
             coverUrlHint.classList.toggle('hidden', !isPinterestPage);
             updateCoverPreview(url);
         });
 
-        autoCoverBtn.addEventListener('click', fetchAutoCover);
+        autoCoverBtn?.addEventListener('click', fetchAutoCover);
 
-        uploadCoverInput.addEventListener('change', (e) => {
+        uploadCoverInput?.addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
@@ -1314,40 +1286,40 @@
         }
 
         function closeItemModalFn() {
-            itemModal.classList.add('hidden');
-            itemModal.classList.remove('flex');
+            itemModal?.classList.add('hidden');
+            itemModal?.classList.remove('flex');
         }
 
         // Eventos UI
-        document.getElementById('openAddBtn').addEventListener('click', openAddModal);
-        document.getElementById('emptyAddBtn').addEventListener('click', openAddModal);
-        document.getElementById('closeItemModal').addEventListener('click', closeItemModalFn);
-        itemModal.addEventListener('click', (e) => { if (e.target === itemModal) closeItemModalFn(); });
+        document.getElementById('openAddBtn')?.addEventListener('click', openAddModal);
+        document.getElementById('emptyAddBtn')?.addEventListener('click', openAddModal);
+        document.getElementById('closeItemModal')?.addEventListener('click', closeItemModalFn);
+        itemModal?.addEventListener('click', (e) => { if (e.target === itemModal) closeItemModalFn(); });
 
-        document.getElementById('openSettingsBtn').addEventListener('click', () => {
-            settingsModal.classList.remove('hidden');
-            settingsModal.classList.add('flex');
+        document.getElementById('openSettingsBtn')?.addEventListener('click', () => {
+            settingsModal?.classList.remove('hidden');
+            settingsModal?.classList.add('flex');
         });
-        document.getElementById('closeSettingsModal').addEventListener('click', () => {
-            settingsModal.classList.add('hidden');
-            settingsModal.classList.remove('flex');
+        document.getElementById('closeSettingsModal')?.addEventListener('click', () => {
+            settingsModal?.classList.add('hidden');
+            settingsModal?.classList.remove('flex');
         });
-        settingsModal.addEventListener('click', (e) => {
+        settingsModal?.addEventListener('click', (e) => {
             if (e.target === settingsModal) {
                 settingsModal.classList.add('hidden');
                 settingsModal.classList.remove('flex');
             }
         });
 
-        entryStatus.addEventListener('change', () => {
+        entryStatus?.addEventListener('change', () => {
             renderRadarSliders();
         });
 
-        entryType.addEventListener('change', () => {
+        entryType?.addEventListener('change', () => {
             renderRadarSliders();
         });
 
-        scoreBadge.addEventListener('click', () => {
+        scoreBadge?.addEventListener('click', () => {
             if (entryStatus.value === 'Pendiente') return;
             currentIsIdk = false;
             const activeKeys = getRatingKeys();
@@ -1365,7 +1337,7 @@
         }
 
         const duplicateTitleHint = document.getElementById('duplicateTitleHint');
-        entryTitle.addEventListener('input', () => {
+        entryTitle?.addEventListener('input', () => {
             const dup = findDuplicateByTitle(entryTitle.value, entryId.value);
             if (duplicateTitleHint) {
                 duplicateTitleHint.classList.toggle('hidden', !dup);
@@ -1375,7 +1347,7 @@
             }
         });
 
-        itemForm.addEventListener('submit', (e) => {
+        itemForm?.addEventListener('submit', (e) => {
             e.preventDefault();
             const title = entryTitle.value.trim();
             if (!title) return;
@@ -1425,7 +1397,7 @@
             render();
         });
 
-        deleteBtn.addEventListener('click', () => {
+        deleteBtn?.addEventListener('click', () => {
             const id = entryId.value;
             if (!id) return;
             items = items.filter(i => i.id !== id);
@@ -1436,7 +1408,7 @@
         });
 
         // Exportar / Importar JSON
-        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
             const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1447,7 +1419,7 @@
             showToast('Copia exportada');
         });
 
-        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        document.getElementById('importJsonInput')?.addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
@@ -1494,10 +1466,10 @@
         }
 
         // Eventos de búsqueda y filtros
-        searchInput.addEventListener('input', render);
-        sortSelect.addEventListener('change', render);
-        statusFilter.addEventListener('change', render);
-        genreFilter.addEventListener('change', render);
+        searchInput?.addEventListener('input', render);
+        sortSelect?.addEventListener('change', render);
+        statusFilter?.addEventListener('change', render);
+        genreFilter?.addEventListener('change', render);
 
         document.querySelectorAll('.type-pill').forEach(pill => {
             pill.addEventListener('click', () => {
@@ -1688,7 +1660,13 @@
                 const finishedCount = items.filter(i => i.status === 'Terminado').length;
                 const activeCount = items.filter(i => i.status === 'Viendo / Leyendo').length;
                 const pendingCount = items.filter(i => i.status === 'Pendiente').length;
-                itemCounter.textContent = `${finishedCount} terminadas · ${activeCount} viendo/leyendo · ${pendingCount} pendientes`;
+                itemCounter.innerHTML = `
+                    <span class="whitespace-nowrap"><strong class="text-gray-200 font-semibold">${finishedCount}</strong> terminadas</span>
+                    <span class="text-gray-600 hidden sm:inline">·</span>
+                    <span class="whitespace-nowrap"><strong class="text-gray-200 font-semibold">${activeCount}</strong> viendo/leyendo</span>
+                    <span class="text-gray-600 hidden sm:inline">·</span>
+                    <span class="whitespace-nowrap"><strong class="text-gray-200 font-semibold">${pendingCount}</strong> pendientes</span>
+                `;
             }
 
             if (!itemsGrid || !emptyState) return;
