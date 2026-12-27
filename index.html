@@ -168,7 +168,7 @@
                             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Mi Peak</h1>
                             <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white/10 text-gray-300">v6.0</span>
                         </div>
-                        <div id="itemCounter" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] sm:text-xs text-gray-400 font-medium">
+                        <div id="itemCounter" class="flex flex-col gap-0.5 mt-0.5 text-[11px] sm:text-xs text-gray-400 font-medium leading-tight">
                             <span>0 terminadas</span>
                         </div>
                     </div>
@@ -1662,9 +1662,7 @@
                 const pendingCount = items.filter(i => i.status === 'Pendiente').length;
                 itemCounter.innerHTML = `
                     <span class="whitespace-nowrap"><strong class="text-gray-200 font-semibold">${finishedCount}</strong> terminadas</span>
-                    <span class="text-gray-600 hidden sm:inline">·</span>
                     <span class="whitespace-nowrap"><strong class="text-gray-200 font-semibold">${activeCount}</strong> viendo/leyendo</span>
-                    <span class="text-gray-600 hidden sm:inline">·</span>
                     <span class="whitespace-nowrap"><strong class="text-gray-200 font-semibold">${pendingCount}</strong> pendientes</span>
                 `;
             }
